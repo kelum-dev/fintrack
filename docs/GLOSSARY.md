@@ -18,6 +18,10 @@ _Avoid_: Default currency, home currency
 A place where a **User** holds money, such as a checking or savings account.
 _Avoid_: Wallet, bank
 
+**Archived account**:
+An **Account** that is no longer in use. It keeps its history but takes no new **Transactions**.
+_Avoid_: Closed account, deleted account, inactive account
+
 **Transaction**:
 A single movement of money into or out of one **Account** on a given date. Money out is negative and money in is positive.
 _Avoid_: Entry, record, payment
@@ -27,21 +31,25 @@ A pair of linked **Transactions** that moves money between two **Accounts** of t
 _Avoid_: Payment, internal transaction
 
 **Spending**:
-Money out, excluding **Transfers**.
+Money out, less **Refunds** and excluding **Transfers**. A **Transaction** counts here if its **Category** is for spending, or if it is money out with no **Category**.
 _Avoid_: Expenses, outflow, debits
 
 **Income**:
-Money in, excluding **Transfers**.
+Money in, excluding **Refunds** and **Transfers**. A **Transaction** counts here if its **Category** is for income, or if it is money in with no **Category**.
 _Avoid_: Earnings, inflow, credits
+
+**Refund**:
+Money in under a spending **Category**, which reduces **Spending** there.
+_Avoid_: Return, reimbursement, credit
 
 ### Organizing
 
 **Category**:
-A label describing what a **Transaction** was for, optionally nested under a parent **Category**.
+A label describing what a **Transaction** was for, optionally nested one level under a parent **Category**. Each is for either spending or income.
 _Avoid_: Tag, type, group
 
 **System category**:
-A **Category** available to every **User** by default.
+A **Category** available to every **User** by default, which no **User** can change.
 _Avoid_: Default category, built-in category
 
 **Merchant**:
