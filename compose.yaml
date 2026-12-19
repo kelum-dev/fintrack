@@ -1,0 +1,44 @@
+name: fintrack
+
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?add it to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?add it to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?add it to .env}
+    ports:
+      # 127.0.0.1 accepts connections from this machine only.
+      - "127.0.0.1:${POSTGRES_PORT:?add it to .env}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # --host checks the network port. PostgreSQL does not open it until first-time setup is done.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username $$POSTGRES_USER --dbname $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Inside Docker, the database is reached by its service name and its own port.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Shares the code so edits reload the API. `z` lets Docker read it on systems with SELinux.
+      - ./backend/app:/app/app:ro,z
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:
