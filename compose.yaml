@@ -1,5 +1,19 @@
 name: fintrack
 
+# What `migrate` and `api` have in common.
+x-backend: &backend
+  image: fintrack-backend
+  build: ./backend
+  env_file: .env
+  environment:
+    # Inside Docker, the database is reached by its service name and its own port.
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+  volumes:
+    # Shares the code so edits reload the API. `z` lets Docker read it on systems with SELinux.
+    - ./backend/app:/app/app:ro,z
+    - ./backend/migrations:/app/migrations:ro,z
+
 services:
   db:
     image: postgres:18.7
@@ -19,21 +33,21 @@ services:
       timeout: 3s
       retries: 15
 
-  api:
-    build: ./backend
-    env_file: .env
-    environment:
-      # Inside Docker, the database is reached by its service name and its own port.
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
-    ports:
-      - "127.0.0.1:8000:8000"
-    volumes:
-      # Shares the code so edits reload the API. `z` lets Docker read it on systems with SELinux.
-      - ./backend/app:/app/app:ro,z
+  # Runs once, updates the database structure, then stops.
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
       interval: 2s
