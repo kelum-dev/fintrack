@@ -28,6 +28,12 @@ Each phase starts with a short requirements document in [docs/prd](docs/prd), wh
 
 The code is written with [Claude Code](https://claude.com/claude-code), and I review every pull request before merging.
 
+## Scripts
+
+`python3 scripts/export_issues.py` copies every issue into a local `issues/` folder as Markdown. It needs the [GitHub CLI](https://cli.github.com), signed in.
+
+Run its tests with `uv run --no-project --with pytest pytest scripts/tests`.
+
 ## Data
 
 FinTrack is a learning project and uses synthetic data only. Please don't load real bank statements into it.
