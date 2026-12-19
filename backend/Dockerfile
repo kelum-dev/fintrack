@@ -15,5 +15,6 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 
 COPY app ./app
+COPY migrations ./migrations
 
 CMD ["fastapi", "dev", "--host", "0.0.0.0"]

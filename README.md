@@ -34,13 +34,22 @@ You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and `make`. uv do
 
 | Command | Does |
 |---|---|
-| `make up` | Starts PostgreSQL and the API, then waits until both are ready |
+| `make up` | Starts PostgreSQL, applies pending migrations and starts the API |
+| `make migrate` | Applies pending migrations without starting the API |
 | `make test` | Runs all tests, starting PostgreSQL if needed |
 | `make lint` | Checks linting, formatting and types |
 
 After `make up`, open <http://localhost:8000/api/docs>. The API reloads when you edit code in `backend/app/`.
 
 `docker compose logs -f api` follows the API's output. `docker compose down` stops everything and keeps your data.
+
+The database structure changes only through migrations. After changing a model, run this in `backend/`, then read the generated file before applying it:
+
+```bash
+uv run --env-file ../.env alembic revision --autogenerate --rev-id 0002 -m "describe the change"
+```
+
+Use the next unused number for `--rev-id`.
 
 Settings are in `.env`, which is created from [.env.example](.env.example) the first time. If another program already uses port 5432, change `POSTGRES_PORT` there.
 

@@ -23,3 +23,9 @@ def test_api_description_lists_the_health_check() -> None:
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
 def test_documentation_is_not_served_outside_api(path: str) -> None:
     assert client.get(path).status_code == 404
+
+
+def test_every_route_starts_with_api() -> None:
+    paths = client.get("/api/openapi.json").json()["paths"]
+
+    assert [path for path in paths if not path.startswith("/api/")] == []

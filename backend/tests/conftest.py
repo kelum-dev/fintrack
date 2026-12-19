@@ -1,17 +1,27 @@
 import os
+from collections.abc import Iterator
+from pathlib import Path
 
 import psycopg
 import pytest
+from alembic import command
+from alembic.config import Config
 from psycopg import sql
+from sqlalchemy.orm import Session, sessionmaker
 
 # Set before any test imports the API, so every test uses this database and never the real one.
 TEST_DATABASE = "fintrack_test"
 os.environ["POSTGRES_DB"] = TEST_DATABASE
 
 
+@pytest.fixture(scope="session")
+def alembic_config() -> Config:
+    return Config(toml_file=Path(__file__).parents[1] / "pyproject.toml")
+
+
 @pytest.fixture(scope="session", autouse=True)
-def test_database() -> None:
-    """Create the test database if this is the first run."""
+def test_database(alembic_config: Config) -> None:
+    """Build a new test database from the real migrations, once per test run."""
     from app.config import get_settings
 
     settings = get_settings()
@@ -25,8 +35,28 @@ def test_database() -> None:
         connect_timeout=5,
         autocommit=True,
     ) as connection:
-        found = connection.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", [TEST_DATABASE]
-        ).fetchone()
-        if found is None:
-            connection.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(TEST_DATABASE)))
+        name = sql.Identifier(TEST_DATABASE)
+        connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        connection.execute(sql.SQL("CREATE DATABASE {}").format(name))
+    command.upgrade(alembic_config, "head")
+
+
+@pytest.fixture
+def session_factory() -> Iterator[sessionmaker[Session]]:
+    """Make sessions whose changes disappear after the test, even the ones they commit.
+
+    Everything happens inside one outer transaction that is never committed. A commit in a test
+    only completes a savepoint within it.
+    """
+    from app.database import get_engine
+
+    with get_engine().connect() as connection:
+        transaction = connection.begin()
+        yield sessionmaker(connection, join_transaction_mode="create_savepoint")
+        transaction.rollback()
+
+
+@pytest.fixture
+def session(session_factory: sessionmaker[Session]) -> Iterator[Session]:
+    with session_factory() as session:
+        yield session
