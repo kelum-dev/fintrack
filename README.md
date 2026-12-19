@@ -2,7 +2,7 @@
 
 A personal finance tracker that imports bank transactions, categorizes them, tracks budgets and answers questions through an AI assistant.
 
-**Status:** early setup. There is no runnable application yet.
+**Status:** early development. The API runs, but only has a health check so far.
 
 ## Planned features
 
@@ -28,11 +28,20 @@ Each phase starts with a short requirements document in [docs/prd](docs/prd), wh
 
 The code is written with [Claude Code](https://claude.com/claude-code), and I review every pull request before merging.
 
+## Development
+
+You need [uv](https://docs.astral.sh/uv/) and `make`. uv downloads Python 3.13 and the dependencies on first use.
+
+| Command | Does |
+|---|---|
+| `make test` | Runs all tests |
+| `make lint` | Checks linting, formatting and types |
+
+To start the API, run `uv run fastapi dev` in `backend/`, then open <http://localhost:8000/api/docs>.
+
 ## Scripts
 
 `python3 scripts/export_issues.py` copies every issue into a local `issues/` folder as Markdown. It needs the [GitHub CLI](https://cli.github.com), signed in.
-
-Run its tests with `uv run --no-project --with pytest pytest scripts/tests`.
 
 ## Data
 

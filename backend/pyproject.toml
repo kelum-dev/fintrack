@@ -1,0 +1,26 @@
+[project]
+name = "fintrack-backend"
+version = "0.1.0"
+description = "The FinTrack API"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi[standard]>=0.168.3",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.mypy]
+strict = true
+packages = ["app", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
