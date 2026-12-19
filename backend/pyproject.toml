@@ -5,6 +5,8 @@ description = "The FinTrack API"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi[standard]>=0.168.3",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
 ]
 
 [tool.fastapi]
@@ -12,6 +14,7 @@ entrypoint = "app.main:app"
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 packages = ["app", "tests"]
 
 [tool.pytest.ini_options]

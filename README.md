@@ -2,7 +2,7 @@
 
 A personal finance tracker that imports bank transactions, categorizes them, tracks budgets and answers questions through an AI assistant.
 
-**Status:** early development. The API runs, but only has a health check so far.
+**Status:** early development. The API and database run, but there are no finance features yet.
 
 ## Planned features
 
@@ -30,14 +30,19 @@ The code is written with [Claude Code](https://claude.com/claude-code), and I re
 
 ## Development
 
-You need [uv](https://docs.astral.sh/uv/) and `make`. uv downloads Python 3.13 and the dependencies on first use.
+You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and `make`. uv downloads Python 3.13 and the dependencies on first use.
 
 | Command | Does |
 |---|---|
-| `make test` | Runs all tests |
+| `make up` | Starts PostgreSQL and the API, then waits until both are ready |
+| `make test` | Runs all tests, starting PostgreSQL if needed |
 | `make lint` | Checks linting, formatting and types |
 
-To start the API, run `uv run fastapi dev` in `backend/`, then open <http://localhost:8000/api/docs>.
+After `make up`, open <http://localhost:8000/api/docs>. The API reloads when you edit code in `backend/app/`.
+
+`docker compose logs -f api` follows the API's output. `docker compose down` stops everything and keeps your data.
+
+Settings are in `.env`, which is created from [.env.example](.env.example) the first time. If another program already uses port 5432, change `POSTGRES_PORT` there.
 
 ## Scripts
 

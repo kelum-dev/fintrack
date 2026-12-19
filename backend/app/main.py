@@ -1,6 +1,10 @@
 from fastapi import APIRouter, FastAPI
 
+from app.config import get_settings
 from app.health.router import router as health_router
+
+# Read the settings now, so a missing one stops the API here and not during a request.
+get_settings()
 
 app = FastAPI(
     title="FinTrack API",
