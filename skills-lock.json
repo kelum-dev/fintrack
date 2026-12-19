@@ -16,6 +16,13 @@
       "source": "fastapi/fastapi",
       "sourceType": "github"
     },
+    "github-actions-hardening": {
+      "commit": "ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b",
+      "computedHash": "ce7df8e90622480a41ffae4a81c78dbf4de3a6965cc21a91693efdf15fb3284c",
+      "skillPath": "skills/github-actions-hardening/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "postgresql-table-design": {
       "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
       "computedHash": "c2d9f4b5037b4320be0cc2489eeb287d3147477ae1f48b33f5f897e2c562ed06",

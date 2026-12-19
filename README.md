@@ -1,5 +1,7 @@
 # FinTrack
 
+[![Checks](https://github.com/kelum-dev/fintrack/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/kelum-dev/fintrack/actions/workflows/checks.yml)
+
 A personal finance tracker that imports bank transactions, categorizes them, tracks budgets and answers questions through an AI assistant.
 
 **Status:** early development. The API and database run, but there are no finance features yet.
@@ -38,6 +40,8 @@ You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and `make`. uv do
 | `make migrate` | Applies pending migrations without starting the API |
 | `make test` | Runs all tests, starting PostgreSQL if needed |
 | `make lint` | Checks linting, formatting and types |
+
+GitHub runs `make lint` and `make test` on every pull request, and both must pass before it can be merged.
 
 After `make up`, open <http://localhost:8000/api/docs>. The API reloads when you edit code in `backend/app/`.
 

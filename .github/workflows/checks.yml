@@ -1,0 +1,39 @@
+name: Checks
+
+# Runs for every change, with no filters. A required check that never starts would leave a pull
+# request waiting forever, and GitHub counts a skipped one as passed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The jobs only need to read the code.
+permissions:
+  contents: read
+
+# Actions are pinned to a full commit, because a version tag can be moved to different code.
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+      - run: make lint
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+      # Starts the PostgreSQL version in compose.yaml, the same one used for development.
+      - run: make test
