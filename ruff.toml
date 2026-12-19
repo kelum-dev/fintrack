@@ -1,0 +1,9 @@
+# Applies to all Python code in the repository.
+line-length = 100
+target-version = "py313"
+# Where to find our own packages, so imports of `app` are grouped separately.
+src = ["backend"]
+
+[lint]
+# Style errors, unused code, import order, outdated syntax, likely bugs.
+select = ["E", "W", "F", "I", "UP", "B"]
