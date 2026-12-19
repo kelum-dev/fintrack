@@ -50,7 +50,7 @@ There is nothing for a finance user to see yet. Login and Accounts arrive in Pha
 | `base_currency` | Required, three capital letters such as `USD` |
 | `created_at` | Required, set by the database, with time zone |
 
-A User's Base currency cannot change once they have Transactions. That rule is built in Phase 2, when Transactions exist.
+A User's Base currency cannot change once they have an Account. That rule is built in Phase 2, when Accounts exist.
 
 ### Tests
 
@@ -95,8 +95,8 @@ backend/
 
 ## Out of scope
 
-- Registration, login and password hashing (2.1)
-- Consistent error responses and structured logging (2.5)
+- Registration, login and password hashing (2.2)
+- Consistent error responses and structured logging (2.1)
 - The frontend (Phase 3)
 - Small, hardened production images (7.2). The Dockerfile here is for development.
 
