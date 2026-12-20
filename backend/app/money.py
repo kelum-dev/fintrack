@@ -6,8 +6,9 @@ from typing import Annotated, Any
 
 from pydantic import BeforeValidator, PlainSerializer, WithJsonSchema
 
-# At most 12 digits before the point keeps every amount below one trillion.
-AMOUNT_PATTERN = r"^-?\d{1,12}(\.\d{1,2})?$"
+# At most 12 digits before the point keeps every amount below one trillion. [0-9] is used because
+# \d also matches the digits of other scripts.
+AMOUNT_PATTERN = r"^-?[0-9]{1,12}(\.[0-9]{1,2})?$"
 AMOUNT_TEXT = re.compile(AMOUNT_PATTERN)
 
 # The database column that holds an amount: 14 digits, 2 of them after the point.
@@ -27,7 +28,8 @@ def read_amount(value: Any) -> Decimal:
             'an amount is text such as "-12.50", with at most two decimal places, '
             "below one trillion"
         )
-    return Decimal(value)
+    # Adding zero turns -0 into 0, as the database does, and changes nothing else.
+    return Decimal(value) + 0
 
 
 def write_amount(value: Decimal) -> str:

@@ -31,6 +31,10 @@ def add_user(session: Session, email: str, password_hash: str, base_currency: st
 
 
 def find_user_by_email(session: Session, email: str) -> User | None:
+    # PostgreSQL text can't hold a null character, so no User has such an email, and asking would
+    # be an error. Answering "nobody" lets the login fail like any other.
+    if "\0" in email:
+        return None
     # lower() on both sides matches the unique index, so the search uses it.
     return session.scalar(select(User).where(func.lower(User.email) == func.lower(email)))
 

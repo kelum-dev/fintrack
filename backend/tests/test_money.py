@@ -40,6 +40,8 @@ def test_an_amount_is_read_exactly_from_text(text: str, value: Decimal) -> None:
         "",
         "NaN",
         "Infinity",
+        "١٢",  # 12 in Arabic digits, which Decimal would accept
+        "１２",  # 12 in full-width digits
         12.5,  # a JSON number would already be approximate
         12,
         None,
@@ -56,6 +58,11 @@ def test_anything_else_is_refused(sent: object) -> None:
 )
 def test_an_amount_is_sent_as_text_with_two_decimal_places(value: Decimal, text: str) -> None:
     assert Holder(amount=value).model_dump(mode="json") == {"amount": text}
+
+
+@pytest.mark.parametrize("sent", ["-0", "-0.0", "-0.00"])
+def test_zero_has_no_sign(sent: str) -> None:
+    assert Holder(amount=sent).model_dump(mode="json") == {"amount": "0.00"}
 
 
 def test_the_documentation_describes_an_amount_as_text() -> None:
