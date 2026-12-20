@@ -178,7 +178,12 @@ def test_logging_in_ignores_the_case_of_the_email(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     ("email", "password"),
-    [("ada@example.com", "the-wrong-password"), ("nobody@example.com", PASSWORD)],
+    [
+        ("ada@example.com", "the-wrong-password"),
+        ("nobody@example.com", PASSWORD),
+        ("ada\0@example.com", PASSWORD),  # PostgreSQL can't hold a null character
+        ("ada@example.com", "a\0b"),
+    ],
 )
 def test_a_failed_login_never_says_which_part_was_wrong(
     client: TestClient, email: str, password: str
@@ -194,7 +199,7 @@ def test_a_failed_login_never_says_which_part_was_wrong(
     assert "set-cookie" not in response.headers
 
 
-@pytest.mark.parametrize("email", ["ada@example.com", "nobody@example.com"])
+@pytest.mark.parametrize("email", ["ada@example.com", "nobody@example.com", "ada\0@example.com"])
 def test_a_failed_login_checks_one_hash_whether_or_not_the_email_exists(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, email: str
 ) -> None:
