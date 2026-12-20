@@ -38,7 +38,7 @@ You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and `make`. uv do
 |---|---|
 | `make up` | Starts PostgreSQL, applies pending migrations and starts the API |
 | `make migrate` | Applies pending migrations without starting the API |
-| `make test` | Runs all tests, starting PostgreSQL if needed |
+| `make test` | Runs all tests, starting PostgreSQL if needed, and reports coverage. Fails if service code is below 70% |
 | `make lint` | Checks linting, formatting and types |
 
 GitHub runs `make lint` and `make test` on every pull request, and both must pass before it can be merged.
