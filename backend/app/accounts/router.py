@@ -8,6 +8,7 @@ from app.accounts.schemas import AccountChanges, AccountReply, NewAccount
 from app.auth.dependencies import CurrentUserDep
 from app.database import SessionDep
 from app.errors import ApiError, ErrorReply, not_found
+from app.fields import RowId
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -45,7 +46,7 @@ def add_account(body: NewAccount, user: CurrentUserDep, session: SessionDep) -> 
 
 
 @router.get("/{account_id}", responses=NOT_FOUND)
-def show_account(account_id: int, user: CurrentUserDep, session: SessionDep) -> AccountReply:
+def show_account(account_id: RowId, user: CurrentUserDep, session: SessionDep) -> AccountReply:
     try:
         account = service.get_account(session, user.id, account_id)
     except service.AccountNotFound:
@@ -55,7 +56,7 @@ def show_account(account_id: int, user: CurrentUserDep, session: SessionDep) -> 
 
 @router.patch("/{account_id}", responses=NOT_FOUND | NAME_TAKEN)
 def change_account(
-    account_id: int, body: AccountChanges, user: CurrentUserDep, session: SessionDep
+    account_id: RowId, body: AccountChanges, user: CurrentUserDep, session: SessionDep
 ) -> AccountReply:
     """Change the details you send, including archiving and restoring the Account."""
     try:
@@ -70,7 +71,7 @@ def change_account(
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
-def delete_account(account_id: int, user: CurrentUserDep, session: SessionDep) -> None:
+def delete_account(account_id: RowId, user: CurrentUserDep, session: SessionDep) -> None:
     try:
         service.delete_account(session, user.id, account_id)
     except service.AccountNotFound:

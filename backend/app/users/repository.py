@@ -42,9 +42,10 @@ def get_user(session: Session, user_id: int) -> User | None:
 def lock_user(session: Session, user_id: int) -> User | None:
     """Lock the User's row until this request's changes are saved or undone.
 
-    A request that changes the base currency takes this lock, and so does one that adds an
-    Account (lock_user_for_new_account), so the two can't overlap. Without it, both could check
-    "no Accounts yet" at the same moment and both succeed.
+    Changing the base currency takes this lock, and adding an Account takes a shared one
+    (lock_user_for_new_account), so the two can't overlap. Without them, both could check "no
+    Accounts yet" at the same moment and both succeed. Changes to Categories take it too, so
+    that one User's happen one after the other.
     """
     return session.scalar(
         select(User)

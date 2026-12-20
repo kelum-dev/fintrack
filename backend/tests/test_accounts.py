@@ -1,27 +1,11 @@
 """Managing Accounts, through the API against the real database."""
 
-from collections.abc import Callable
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.helpers import add_account, sign_up
-
-
-@pytest.fixture
-def ada(make_client: Callable[[], TestClient]) -> TestClient:
-    client = make_client()
-    sign_up(client, email="ada@example.com")
-    return client
-
-
-@pytest.fixture
-def ben(make_client: Callable[[], TestClient]) -> TestClient:
-    client = make_client()
-    sign_up(client, email="ben@example.com")
-    return client
-
+from tests.helpers import add_account
 
 # Adding
 

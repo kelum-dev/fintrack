@@ -43,3 +43,20 @@ def add_account(client: TestClient, **details: object) -> Response:
         "opening_balance": "100.00",
     }
     return client.post("/api/accounts", json=defaults | details)
+
+
+def add_category(client: TestClient, name: str, **details: object) -> Response:
+    """Add a Category: a top-level one for spending, unless the test names a parent or kind."""
+    if "parent_id" not in details:
+        details = {"kind": "spending"} | details
+    return client.post("/api/categories", json={"name": name} | details)
+
+
+def category_id(client: TestClient, name: str) -> int:
+    """The id of a Category the User can see, such as the system Category "Food"."""
+    [found] = [
+        category["id"]
+        for category in client.get("/api/categories").json()
+        if category["name"] == name
+    ]
+    return int(found)

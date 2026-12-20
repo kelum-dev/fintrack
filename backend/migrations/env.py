@@ -6,6 +6,7 @@ from alembic import context
 
 # Import every feature's models here, so Alembic knows about their tables.
 import app.accounts.models  # noqa: F401
+import app.categories.models  # noqa: F401
 import app.users.models  # noqa: F401
 from app.database import Base, get_engine
 
