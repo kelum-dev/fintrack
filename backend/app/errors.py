@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -26,6 +27,11 @@ class ErrorReply(BaseModel):
     message: str
     request_number: str
     fields: list[str] | None = None
+
+
+def errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    """Describes the possible errors in /api/docs."""
+    return {status: {"model": ErrorReply} for status in statuses}
 
 
 class ApiError(Exception):

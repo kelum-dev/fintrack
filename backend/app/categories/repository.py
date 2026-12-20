@@ -32,6 +32,18 @@ def find_category(session: Session, user_id: int, category_id: int) -> Category 
     return session.scalar(select(Category).where(Category.id == category_id, visible_to(user_id)))
 
 
+def find_category_for_transaction(
+    session: Session, user_id: int, category_id: int
+) -> Category | None:
+    """Find the Category and keep it from being deleted until this request's changes are saved.
+    Renaming it doesn't have to wait."""
+    return session.scalar(
+        select(Category)
+        .where(Category.id == category_id, visible_to(user_id))
+        .with_for_update(read=True, key_share=True)
+    )
+
+
 def has_children(session: Session, user_id: int, category_id: int) -> bool:
     return bool(
         session.scalar(

@@ -1,19 +1,14 @@
-from typing import Any
-
 from fastapi import APIRouter, status
 
 from app.accounts import service
-from app.accounts.repository import AccountNameTaken
+from app.accounts.repository import AccountHasTransactions, AccountNameTaken
 from app.accounts.schemas import AccountChanges, AccountReply, NewAccount
 from app.auth.dependencies import CurrentUserDep
 from app.database import SessionDep
-from app.errors import ApiError, ErrorReply, not_found
+from app.errors import ApiError, errors, not_found
 from app.fields import RowId
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
-
-NAME_TAKEN: dict[int | str, dict[str, Any]] = {409: {"model": ErrorReply}}
-NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorReply}}
 
 
 def name_taken() -> ApiError:
@@ -29,7 +24,7 @@ def list_accounts(
     return [AccountReply.model_validate(account) for account in accounts]
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, responses=NAME_TAKEN)
+@router.post("", status_code=status.HTTP_201_CREATED, responses=errors(409))
 def add_account(body: NewAccount, user: CurrentUserDep, session: SessionDep) -> AccountReply:
     """Add an Account. Money owed, as on a credit card, is a negative opening balance."""
     try:
@@ -45,7 +40,7 @@ def add_account(body: NewAccount, user: CurrentUserDep, session: SessionDep) -> 
     return AccountReply.model_validate(account)
 
 
-@router.get("/{account_id}", responses=NOT_FOUND)
+@router.get("/{account_id}", responses=errors(404))
 def show_account(account_id: RowId, user: CurrentUserDep, session: SessionDep) -> AccountReply:
     try:
         account = service.get_account(session, user.id, account_id)
@@ -54,7 +49,7 @@ def show_account(account_id: RowId, user: CurrentUserDep, session: SessionDep) -
     return AccountReply.model_validate(account)
 
 
-@router.patch("/{account_id}", responses=NOT_FOUND | NAME_TAKEN)
+@router.patch("/{account_id}", responses=errors(404, 409))
 def change_account(
     account_id: RowId, body: AccountChanges, user: CurrentUserDep, session: SessionDep
 ) -> AccountReply:
@@ -70,9 +65,16 @@ def change_account(
     return AccountReply.model_validate(account)
 
 
-@router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
+@router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT, responses=errors(404, 409))
 def delete_account(account_id: RowId, user: CurrentUserDep, session: SessionDep) -> None:
+    """Delete an Account that has no Transactions. Archive one that has."""
     try:
         service.delete_account(session, user.id, account_id)
     except service.AccountNotFound:
         raise not_found() from None
+    except AccountHasTransactions:
+        raise ApiError(
+            409,
+            "account_has_transactions",
+            "This Account has Transactions. Archive it, or delete them first.",
+        ) from None

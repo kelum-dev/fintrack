@@ -60,3 +60,14 @@ def category_id(client: TestClient, name: str) -> int:
         if category["name"] == name
     ]
     return int(found)
+
+
+def add_transaction(client: TestClient, account: int, **details: object) -> Response:
+    """Add a Transaction, with ordinary details unless the test gives its own."""
+    defaults: dict[str, object] = {
+        "account_id": account,
+        "date": "2026-11-03",
+        "amount": "-4.00",
+        "description": "Coffee",
+    }
+    return client.post("/api/transactions", json=defaults | details)

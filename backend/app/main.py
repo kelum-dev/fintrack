@@ -8,6 +8,7 @@ from app.errors import ErrorReply, add_error_handlers
 from app.health.router import router as health_router
 from app.origin_check import check_origin
 from app.request_log import add_request_logging, configure_logging
+from app.transactions.router import router as transactions_router
 from app.users.router import router as users_router
 
 # Read the settings now, so a missing one stops the API here and not during a request.
@@ -34,5 +35,6 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(accounts_router)
 api_router.include_router(categories_router)
+api_router.include_router(transactions_router)
 
 app.include_router(api_router)

@@ -18,7 +18,7 @@ def test_adding_an_account_returns_it(ada: TestClient) -> None:
 
     assert response.status_code == 201
     account = response.json()
-    assert set(account) == {"id", "name", "type", "opening_balance", "archived"}
+    assert set(account) == {"id", "name", "type", "opening_balance", "balance", "archived"}
     assert account["name"] == "Everyday"
     assert account["type"] == "checking"
     assert account["opening_balance"] == "500.00"
@@ -121,6 +121,7 @@ def test_an_account_can_be_changed(ada: TestClient) -> None:
         "name": "Bills",
         "type": "savings",
         "opening_balance": "-20.10",
+        "balance": "-20.10",
         "archived": False,
     }
     assert ada.get(f"/api/accounts/{account_id}").json() == response.json()
