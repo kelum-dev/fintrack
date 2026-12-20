@@ -1,9 +1,10 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 
 from app.auth.router import router as auth_router
 from app.config import get_settings
 from app.errors import add_error_handlers
 from app.health.router import router as health_router
+from app.origin_check import check_origin
 from app.request_log import add_request_logging, configure_logging
 from app.users.router import router as users_router
 
@@ -16,6 +17,8 @@ app = FastAPI(
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     redoc_url=None,
+    # Runs before every route, including ones added later.
+    dependencies=[Depends(check_origin)],
 )
 add_error_handlers(app)
 add_request_logging(app)

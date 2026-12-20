@@ -67,3 +67,32 @@ def test_api_refuses_to_start_with_a_short_signing_key() -> None:
     assert result.returncode != 0
     assert "TOKEN_SIGNING_KEY" in result.stderr
     assert short_key not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    "origins",
+    ["http://localhost:8000/", "localhost:8000", "http://localhost:8000/api", "ftp://example.com"],
+)
+def test_api_refuses_to_start_with_an_allowed_origin_that_is_not_an_origin(origins: str) -> None:
+    result = start_api(VALID | {"ALLOWED_ORIGINS": origins})
+
+    assert result.returncode != 0
+    assert "ALLOWED_ORIGINS" in result.stderr
+
+
+def test_allowed_origins_are_read_as_a_comma_separated_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.config import Settings
+
+    monkeypatch.setenv("ALLOWED_ORIGINS", "http://localhost:8000, https://FinTrack.example")
+
+    assert Settings().allowed_origins == ["http://localhost:8000", "https://fintrack.example"]
+
+
+def test_allowed_origins_default_to_the_local_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import Settings
+
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+
+    assert Settings().allowed_origins == ["http://localhost:8000"]
