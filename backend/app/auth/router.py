@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Request, Response, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import EmailStr, Field
 
 from app.auth import service
 from app.auth.dependencies import LOGIN_COOKIE
@@ -11,6 +11,7 @@ from app.auth.tokens import TOKEN_LIFETIME, create_token
 from app.config import Settings, SettingsDep
 from app.database import SessionDep
 from app.errors import ApiError, ErrorReply
+from app.fields import RequestBody
 from app.request_log import note_user
 from app.users.models import User
 from app.users.repository import EmailTaken
@@ -19,13 +20,13 @@ from app.users.schemas import Currency, UserReply
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class SignUpRequest(BaseModel):
+class SignUpRequest(RequestBody):
     email: EmailStr
     password: Annotated[str, Field(min_length=MIN_LENGTH, max_length=MAX_LENGTH)]
     base_currency: Currency
 
 
-class LoginRequest(BaseModel):
+class LoginRequest(RequestBody):
     # Not checked as an email, so that anything wrong gets the same reply as a wrong password.
     email: str
     password: str

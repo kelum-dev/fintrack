@@ -3,9 +3,16 @@ limits, an unusual value would reach the database and come back as an unexpected
 
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 LARGEST_ID = 2**63 - 1
+
+
+class RequestBody(BaseModel):
+    """The parent of every request body. It refuses fields it doesn't know, because ignoring a
+    misspelled one would report success for a change that was never made."""
+
+    model_config = ConfigDict(extra="forbid")
 
 
 def refuse_null_character(text: str) -> str:

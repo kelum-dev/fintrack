@@ -3,19 +3,19 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from app.fields import Name
+from app.fields import Name, RequestBody
 from app.money import Amount
 
 AccountType = Literal["checking", "savings", "credit_card", "cash"]
 
 
-class NewAccount(BaseModel):
+class NewAccount(RequestBody):
     name: Name
     type: AccountType
     opening_balance: Amount = Decimal("0")
 
 
-class AccountChanges(BaseModel):
+class AccountChanges(RequestBody):
     """Only the details sent are changed. Setting archived to true archives the Account, and
     false restores it."""
 

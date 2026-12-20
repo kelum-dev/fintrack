@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.fields import RequestBody
+
 # Every one has two decimal places, so all amounts can be checked the same way.
 Currency = Literal[
     "AUD", "CAD", "CHF", "DKK", "EUR", "GBP", "HKD", "INR", "LKR", "NOK", "NZD", "SEK", "SGD", "USD"
@@ -18,5 +20,5 @@ class UserReply(BaseModel):
     base_currency: Currency
 
 
-class UserChanges(BaseModel):
+class UserChanges(RequestBody):
     base_currency: Currency

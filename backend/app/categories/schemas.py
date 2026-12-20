@@ -8,12 +8,12 @@ from pydantic import (
     field_validator,
 )
 
-from app.fields import Name, RowId
+from app.fields import Name, RequestBody, RowId
 
 Kind = Literal["spending", "income"]
 
 
-class NewCategory(BaseModel):
+class NewCategory(RequestBody):
     """Give a kind for a top-level Category, or a parent_id for a child, which follows its
     parent's kind."""
 
@@ -31,7 +31,7 @@ class NewCategory(BaseModel):
         return kind
 
 
-class CategoryChanges(BaseModel):
+class CategoryChanges(RequestBody):
     """Only the details sent are changed. A parent_id of null moves the Category to the top
     level, where it keeps its kind."""
 
