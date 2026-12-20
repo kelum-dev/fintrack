@@ -131,6 +131,7 @@ def committed_user() -> Iterator[int]:
     from app.categories.models import Category
     from app.database import get_session_factory
     from app.transactions.models import Transaction
+    from app.transfers.models import Transfer
     from app.users.models import User
 
     factory = get_session_factory()
@@ -146,7 +147,10 @@ def committed_user() -> Iterator[int]:
     yield user_id
     with factory.begin() as session:
         accounts = select(Account.id).where(Account.user_id == user_id)
-        session.execute(delete(Transaction).where(Transaction.account_id.in_(accounts)))
+        own_transactions = Transaction.account_id.in_(accounts)
+        transfers = select(Transaction.transfer_id).where(own_transactions)
+        session.execute(delete(Transfer).where(Transfer.id.in_(transfers)))
+        session.execute(delete(Transaction).where(own_transactions))
         session.execute(delete(Account).where(Account.user_id == user_id))
         own = delete(Category).where(Category.user_id == user_id)
         session.execute(own.where(Category.parent_id.is_not(None)))

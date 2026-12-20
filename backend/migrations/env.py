@@ -8,6 +8,7 @@ from alembic import context
 import app.accounts.models  # noqa: F401
 import app.categories.models  # noqa: F401
 import app.transactions.models  # noqa: F401
+import app.transfers.models  # noqa: F401
 import app.users.models  # noqa: F401
 from app.database import Base, get_engine
 
