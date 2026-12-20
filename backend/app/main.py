@@ -1,9 +1,11 @@
 from fastapi import APIRouter, FastAPI
 
+from app.auth.router import router as auth_router
 from app.config import get_settings
 from app.errors import add_error_handlers
 from app.health.router import router as health_router
 from app.request_log import add_request_logging, configure_logging
+from app.users.router import router as users_router
 
 # Read the settings now, so a missing one stops the API here and not during a request.
 get_settings()
@@ -21,5 +23,7 @@ add_request_logging(app)
 # Every feature's router is included here, so every route starts with /api.
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health_router)
+api_router.include_router(auth_router)
+api_router.include_router(users_router)
 
 app.include_router(api_router)

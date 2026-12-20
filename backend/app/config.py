@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
-from pydantic import SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     postgres_db: str
     postgres_user: str
     postgres_password: SecretStr
+
+    # Anyone who knows this key can write a login token for any User, so it must be hard to guess.
+    token_signing_key: SecretStr = Field(min_length=32)
+    # Turned off where nobody new should join, such as the public demo.
+    sign_up_enabled: bool = True
 
 
 @lru_cache

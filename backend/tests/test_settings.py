@@ -15,13 +15,12 @@ VALID = {
     "POSTGRES_DB": "fintrack",
     "POSTGRES_USER": "fintrack",
     "POSTGRES_PASSWORD": "do-not-show-this",
+    "TOKEN_SIGNING_KEY": "a-signing-key-of-at-least-32-characters",
 }
 
 
 def start_api(settings: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    other_variables = {
-        name: value for name, value in os.environ.items() if not name.startswith("POSTGRES_")
-    }
+    other_variables = {name: value for name, value in os.environ.items() if name not in VALID}
     return subprocess.run(
         [sys.executable, "-c", "import app.main"],
         cwd=BACKEND,
@@ -59,3 +58,12 @@ def test_a_settings_error_does_not_show_the_password() -> None:
     assert result.returncode != 0
     assert "POSTGRES_PORT" in result.stderr
     assert "do-not-show-this" not in result.stdout + result.stderr
+
+
+def test_api_refuses_to_start_with_a_short_signing_key() -> None:
+    short_key = "only-31-characters-long-abcdefg"
+    result = start_api(VALID | {"TOKEN_SIGNING_KEY": short_key})
+
+    assert result.returncode != 0
+    assert "TOKEN_SIGNING_KEY" in result.stderr
+    assert short_key not in result.stdout + result.stderr

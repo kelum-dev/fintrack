@@ -31,11 +31,14 @@ class ErrorReply(BaseModel):
 class ApiError(Exception):
     """Raise this to refuse a request with a code and a message of your own."""
 
-    def __init__(self, status: int, code: str, message: str) -> None:
+    def __init__(
+        self, status: int, code: str, message: str, fields: list[str] | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
+        self.fields = fields
 
 
 def error_response(
@@ -90,7 +93,7 @@ async def handle_http_exception(request: Request, error: Exception) -> JSONRespo
 
 async def handle_api_error(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, ApiError)
-    return error_response(request, error.status, error.code, error.message)
+    return error_response(request, error.status, error.code, error.message, error.fields)
 
 
 def add_error_handlers(app: FastAPI) -> None:
