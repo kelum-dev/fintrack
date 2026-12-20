@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, FastAPI
 
+from app.accounts.router import router as accounts_router
 from app.auth.router import router as auth_router
 from app.config import get_settings
 from app.errors import add_error_handlers
@@ -28,5 +29,6 @@ api_router = APIRouter(prefix="/api")
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(users_router)
+api_router.include_router(accounts_router)
 
 app.include_router(api_router)

@@ -33,3 +33,13 @@ def log_in(
     client: TestClient, email: str = "ada@example.com", password: str = PASSWORD
 ) -> Response:
     return client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def add_account(client: TestClient, **details: object) -> Response:
+    """Add an Account, with ordinary details unless the test gives its own."""
+    defaults: dict[str, object] = {
+        "name": "Everyday",
+        "type": "checking",
+        "opening_balance": "100.00",
+    }
+    return client.post("/api/accounts", json=defaults | details)
