@@ -69,3 +69,10 @@ def test_the_documentation_describes_an_amount_as_text() -> None:
     schema = Holder.model_json_schema()["properties"]["amount"]
 
     assert schema["type"] == "string"
+
+
+def test_our_own_code_gets_an_exact_decimal_and_only_json_gets_text() -> None:
+    holder = Holder(amount="-12.50")
+
+    assert holder.model_dump() == {"amount": Decimal("-12.50")}
+    assert holder.model_dump(mode="json") == {"amount": "-12.50"}

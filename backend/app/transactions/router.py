@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.accounts.service import AccountNotFound
 from app.auth.dependencies import CurrentUserDep
@@ -10,7 +11,14 @@ from app.database import SessionDep
 from app.errors import ApiError, errors, not_found
 from app.fields import RowId
 from app.transactions import service
-from app.transactions.schemas import NewTransaction, TransactionChanges, TransactionReply
+from app.transactions.repository import TransactionFilters
+from app.transactions.schemas import (
+    NewTransaction,
+    TransactionChanges,
+    TransactionPage,
+    TransactionQuery,
+    TransactionReply,
+)
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -30,6 +38,29 @@ def rules_as_replies() -> Iterator[None]:
         raise ApiError(
             422, "future_date", "The date can't be in the future.", fields=["date"]
         ) from None
+
+
+@router.get("", responses=errors(404))
+def list_transactions(
+    query: Annotated[TransactionQuery, Query()], user: CurrentUserDep, session: SessionDep
+) -> TransactionPage:
+    """List your Transactions, newest first, one page at a time.
+
+    Combine any filters; a Transaction must match all of them. Both ends of a range are included,
+    and amounts are signed, so money out is below zero. A Category includes its children. Text is
+    looked for in the description and the Merchant.
+    """
+    filters = TransactionFilters(**query.model_dump(exclude={"page", "page_size"}))
+    with rules_as_replies():
+        items, total = service.list_transactions(
+            session, user.id, filters, page=query.page, page_size=query.page_size
+        )
+    return TransactionPage(
+        items=[TransactionReply.model_validate(item) for item in items],
+        total=total,
+        page=query.page,
+        page_size=query.page_size,
+    )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses=errors(404, 409))

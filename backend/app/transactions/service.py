@@ -1,16 +1,18 @@
 """FinTrack's rules for Transactions. Knows nothing about HTTP or SQL."""
 
 import datetime as dt
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.accounts.repository import find_account_for_new_transaction
-from app.accounts.service import AccountNotFound
-from app.categories.repository import find_category_for_transaction
+from app.accounts.service import AccountNotFound, get_account
+from app.categories.repository import find_category, find_category_for_transaction
 from app.categories.service import CategoryNotFound
 from app.transactions import repository
 from app.transactions.models import Transaction
+from app.transactions.repository import TransactionFilters
 
 # The time zone furthest ahead, where each new date starts first.
 FURTHEST_AHEAD = dt.timezone(dt.timedelta(hours=14))
@@ -42,6 +44,24 @@ def get_transaction(session: Session, user_id: int, transaction_id: int) -> Tran
     if transaction is None:
         raise TransactionNotFound
     return transaction
+
+
+def list_transactions(
+    session: Session, user_id: int, filters: TransactionFilters, *, page: int, page_size: int
+) -> tuple[Sequence[Transaction], int]:
+    """One page of the User's Transactions that match every filter, newest first, and how many
+    match on all pages.
+
+    Raises AccountNotFound or CategoryNotFound if a filter names one the User can't see. An empty
+    list would say that it exists but has no Transactions.
+    """
+    if filters.account_id is not None:
+        get_account(session, user_id, filters.account_id)
+    if filters.category_id is not None and (
+        find_category(session, user_id, filters.category_id) is None
+    ):
+        raise CategoryNotFound
+    return repository.list_transactions(session, user_id, filters, page=page, page_size=page_size)
 
 
 def change_transaction(

@@ -37,16 +37,17 @@ def write_amount(value: Decimal) -> str:
     return f"{value:.2f}"
 
 
+# Only JSON gets text. Our own code, such as a service, gets the Decimal.
 Amount = Annotated[
     Decimal,
     BeforeValidator(read_amount),
-    PlainSerializer(write_amount, return_type=str),
+    PlainSerializer(write_amount, return_type=str, when_used="json"),
     WithJsonSchema({"type": "string", "pattern": AMOUNT_PATTERN, "examples": ["-12.50"]}),
 ]
 
 # A sum of amounts, for replies only. It can pass one trillion, so it has no pattern.
 Total = Annotated[
     Decimal,
-    PlainSerializer(write_amount, return_type=str),
+    PlainSerializer(write_amount, return_type=str, when_used="json"),
     WithJsonSchema({"type": "string", "examples": ["1250.00"]}),
 ]
