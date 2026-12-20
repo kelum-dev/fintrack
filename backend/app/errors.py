@@ -41,6 +41,11 @@ class ApiError(Exception):
         self.fields = fields
 
 
+def not_found() -> ApiError:
+    """The same reply as an unknown address, so another User's things look like nothing at all."""
+    return ApiError(404, "not_found", MESSAGES[404])
+
+
 def error_response(
     request: Request,
     status: int,

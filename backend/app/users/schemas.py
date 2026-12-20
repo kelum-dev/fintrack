@@ -16,3 +16,7 @@ class UserReply(BaseModel):
     id: int
     email: str
     base_currency: Currency
+
+
+class UserChanges(BaseModel):
+    base_currency: Currency

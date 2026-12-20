@@ -37,3 +37,24 @@ def find_user_by_email(session: Session, email: str) -> User | None:
 
 def get_user(session: Session, user_id: int) -> User | None:
     return session.get(User, user_id)
+
+
+def lock_user(session: Session, user_id: int) -> User | None:
+    """Lock the User's row until this request's changes are saved or undone.
+
+    A request that changes the base currency takes this lock, and so does one that adds an
+    Account (lock_user_for_new_account), so the two can't overlap. Without it, both could check
+    "no Accounts yet" at the same moment and both succeed.
+    """
+    return session.scalar(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+def lock_user_for_new_account(session: Session, user_id: int) -> None:
+    """A shared lock: it waits for a base currency change, but two new Accounts don't wait for
+    each other."""
+    session.execute(select(User.id).where(User.id == user_id).with_for_update(read=True))
