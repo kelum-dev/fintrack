@@ -90,6 +90,8 @@ class TransactionReply(BaseModel):
     merchant: str | None
     category_id: int | None
     note: str | None
+    # Set on both Transactions of a Transfer, which are changed through it.
+    transfer_id: int | None
 
 
 class TransactionQuery(BaseModel):

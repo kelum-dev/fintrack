@@ -45,6 +45,7 @@ def test_adding_a_transaction_returns_it(ada: TestClient, account_id: int) -> No
         "merchant": "Beans",
         "category_id": eating_out,
         "note": "With Ben",
+        "transfer_id": None,
     }
     assert ada.get(f"/api/transactions/{transaction['id']}").json() == transaction
 
@@ -216,7 +217,7 @@ def test_every_detail_can_be_changed(ada: TestClient, account_id: int) -> None:
     response = ada.patch(f"/api/transactions/{transaction_id}", json=changes)
 
     assert response.status_code == 200
-    assert response.json() == {"id": transaction_id} | changes
+    assert response.json() == {"id": transaction_id, "transfer_id": None} | changes
     assert ada.get(f"/api/transactions/{transaction_id}").json() == response.json()
 
 

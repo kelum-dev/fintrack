@@ -2,8 +2,6 @@
 separate database connections that commit, so they don't use the usual test sessions."""
 
 import datetime as dt
-import threading
-from collections.abc import Callable
 from decimal import Decimal
 
 import pytest
@@ -14,8 +12,7 @@ from app.accounts.repository import AccountHasTransactions
 from app.categories import service as categories
 from app.database import get_session_factory
 from app.transactions import service as transactions
-
-Action = Callable[[Session], object]
+from tests.helpers import Action, second_outcome
 
 
 @pytest.fixture
@@ -43,31 +40,6 @@ def add(user_id: int, account_id: int, category_id: int | None = None) -> Action
         "category_id": category_id,
     }
     return lambda session: transactions.add_transaction(session, user_id, details)
-
-
-def second_outcome(first: Action, second: Action) -> str:
-    """Start `second` while `first` is done but not yet saved. Return "done", or the name of the
-    rule that refused it."""
-    outcome: list[str] = []
-
-    def run() -> None:
-        try:
-            with get_session_factory().begin() as session:
-                second(session)
-            outcome.append("done")
-        except Exception as error:
-            outcome.append(type(error).__name__)
-
-    with get_session_factory().begin() as session:
-        first(session)
-        thread = threading.Thread(target=run)
-        thread.start()
-        thread.join(timeout=1)
-        waited = thread.is_alive()
-    thread.join(timeout=10)
-    assert waited, "the second request didn't wait for the first"
-    [result] = outcome
-    return result
 
 
 def test_adding_waits_for_the_account_being_archived(committed_user: int, account_id: int) -> None:

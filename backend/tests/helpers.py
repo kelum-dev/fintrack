@@ -1,7 +1,12 @@
+import threading
+from collections.abc import Callable
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from sqlalchemy.orm import Session
 
+from app.database import get_session_factory
 from app.errors import add_error_handlers
 from app.request_log import add_request_logging
 
@@ -71,3 +76,45 @@ def add_transaction(client: TestClient, account: int, **details: object) -> Resp
         "description": "Coffee",
     }
     return client.post("/api/transactions", json=defaults | details)
+
+
+def add_transfer(
+    client: TestClient, from_account: int, to_account: int, **details: object
+) -> Response:
+    """Add a Transfer, with ordinary details unless the test gives its own."""
+    defaults: dict[str, object] = {
+        "from_account_id": from_account,
+        "to_account_id": to_account,
+        "date": "2026-11-03",
+        "amount": "40.00",
+    }
+    return client.post("/api/transfers", json=defaults | details)
+
+
+# What a request does with its session.
+Action = Callable[[Session], object]
+
+
+def second_outcome(first: Action, second: Action) -> str:
+    """Start `second` while `first` is done but not yet saved. Return "done", or the name of the
+    rule that refused it."""
+    outcome: list[str] = []
+
+    def run() -> None:
+        try:
+            with get_session_factory().begin() as session:
+                second(session)
+            outcome.append("done")
+        except Exception as error:
+            outcome.append(type(error).__name__)
+
+    with get_session_factory().begin() as session:
+        first(session)
+        thread = threading.Thread(target=run)
+        thread.start()
+        thread.join(timeout=1)
+        waited = thread.is_alive()
+    thread.join(timeout=10)
+    assert waited, "the second request didn't wait for the first"
+    [result] = outcome
+    return result

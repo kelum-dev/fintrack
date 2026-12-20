@@ -36,6 +36,10 @@ class Transaction(Base):
         BigInteger, ForeignKey("categories.id", ondelete="SET NULL")
     )
     note: Mapped[str | None] = mapped_column(Text)
+    # Filled in on both Transactions of a Transfer. Deleting the Transfer deletes them both.
+    transfer_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("transfers.id", ondelete="CASCADE")
+    )
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -45,6 +49,17 @@ class Transaction(Base):
         # links to those tables, because each starts with the linking column.
         Index("ix_transactions_account_id_date", account_id, date),
         Index("ix_transactions_category_id_date", category_id, date),
+        # A Transfer has at most one Transaction with money out and one with money in.
+        Index(
+            "uq_transactions_transfer_id_money_in",
+            transfer_id,
+            amount > 0,
+            unique=True,
+            postgresql_where=transfer_id.is_not(None),
+        ),
+        CheckConstraint(
+            "transfer_id IS NULL OR category_id IS NULL", name="transfer_without_category"
+        ),
         CheckConstraint("amount <> 0", name="amount_not_zero"),
         CheckConstraint("length(description) BETWEEN 1 AND 500", name="description_length"),
         CheckConstraint("length(merchant) BETWEEN 1 AND 100", name="merchant_length"),

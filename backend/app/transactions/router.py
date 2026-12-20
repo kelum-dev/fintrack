@@ -34,6 +34,12 @@ def rules_as_replies() -> Iterator[None]:
         raise ApiError(
             409, "account_archived", "An archived Account takes no new Transactions."
         ) from None
+    except service.PartOfTransfer:
+        raise ApiError(
+            409,
+            "part_of_transfer",
+            "This Transaction is part of a Transfer. Change or delete the Transfer instead.",
+        ) from None
     except service.FutureDate:
         raise ApiError(
             422, "future_date", "The date can't be in the future.", fields=["date"]
@@ -94,7 +100,9 @@ def change_transaction(
     return TransactionReply.model_validate(transaction)
 
 
-@router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT, responses=errors(404))
+@router.delete(
+    "/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT, responses=errors(404, 409)
+)
 def delete_transaction(transaction_id: RowId, user: CurrentUserDep, session: SessionDep) -> None:
     """Delete a Transaction permanently."""
     with rules_as_replies():

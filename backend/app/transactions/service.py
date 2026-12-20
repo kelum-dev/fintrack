@@ -30,6 +30,10 @@ class FutureDate(Exception):
     """The date hasn't started yet in any time zone."""
 
 
+class PartOfTransfer(Exception):
+    """Changing one Transaction of a Transfer alone would create or lose money."""
+
+
 def add_transaction(session: Session, user_id: int, details: dict[str, Any]) -> Transaction:
     """The details are the columns of a Transaction, such as account_id, date and amount.
 
@@ -72,7 +76,7 @@ def change_transaction(
     A Transaction that is already in an archived Account can still be corrected, but none can be
     moved into one.
     """
-    transaction = get_transaction(session, user_id, transaction_id)
+    transaction = get_separate(session, user_id, transaction_id)
     changes = {
         field: value for field, value in changes.items() if value != getattr(transaction, field)
     }
@@ -84,7 +88,7 @@ def change_transaction(
 
 
 def delete_transaction(session: Session, user_id: int, transaction_id: int) -> None:
-    repository.delete_transaction(session, get_transaction(session, user_id, transaction_id))
+    repository.delete_transaction(session, get_separate(session, user_id, transaction_id))
 
 
 def latest_date(now: dt.datetime) -> dt.date:
@@ -94,15 +98,34 @@ def latest_date(now: dt.datetime) -> dt.date:
 
 def check_details(session: Session, user_id: int, details: dict[str, Any]) -> None:
     """Check the details that depend on more than their own form. Ones left out are fine."""
-    if "date" in details and details["date"] > latest_date(dt.datetime.now(dt.UTC)):
-        raise FutureDate
+    if "date" in details:
+        check_date(details["date"])
     if "account_id" in details:
-        account = find_account_for_new_transaction(session, user_id, details["account_id"])
-        if account is None:
-            raise AccountNotFound
-        if account.archived:
-            raise AccountArchived
+        check_account(session, user_id, details["account_id"])
     if details.get("category_id") is not None and (
         find_category_for_transaction(session, user_id, details["category_id"]) is None
     ):
         raise CategoryNotFound
+
+
+def check_date(date: dt.date) -> None:
+    if date > latest_date(dt.datetime.now(dt.UTC)):
+        raise FutureDate
+
+
+def check_account(session: Session, user_id: int, account_id: int) -> None:
+    """Check that the Account can take a new Transaction, and keep it that way until this
+    request's changes are saved."""
+    account = find_account_for_new_transaction(session, user_id, account_id)
+    if account is None:
+        raise AccountNotFound
+    if account.archived:
+        raise AccountArchived
+
+
+def get_separate(session: Session, user_id: int, transaction_id: int) -> Transaction:
+    """A Transaction that can be changed by itself, so not one of a Transfer's two."""
+    transaction = get_transaction(session, user_id, transaction_id)
+    if transaction.transfer_id is not None:
+        raise PartOfTransfer
+    return transaction
