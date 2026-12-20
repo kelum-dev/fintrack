@@ -12,7 +12,10 @@ migrate: .env
 test: .env
 	docker compose up --detach --wait db
 	uv run --project backend --locked pytest scripts/tests
-	cd backend && uv run --locked --env-file ../.env pytest
+	cd backend && uv run --locked --env-file ../.env coverage run -m pytest
+	cd backend && uv run --locked coverage report
+	@echo "Service code only, which must stay at 70% or more:"
+	cd backend && uv run --locked coverage report --include="app/*/service.py" --fail-under=70
 
 lint:
 	uv run --project backend --locked ruff check .

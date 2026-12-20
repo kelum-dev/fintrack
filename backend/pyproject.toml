@@ -29,8 +29,18 @@ files = ["app", "migrations", "tests"]
 testpaths = ["tests"]
 pythonpath = ["."]
 
+[tool.coverage.run]
+source = ["app"]
+# Also counts each way an `if` can go, so a rule that no test has broken shows up.
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
 [dependency-groups]
 dev = [
+    "coverage>=7.18.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
