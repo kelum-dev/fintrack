@@ -1,17 +1,24 @@
+import io
+import json
+import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlalchemy.orm import Session, sessionmaker
 
 # Set before any test imports the API, so every test uses this database and never the real one.
 TEST_DATABASE = "fintrack_test"
 os.environ["POSTGRES_DB"] = TEST_DATABASE
+TEST_SIGNING_KEY = "a-signing-key-used-only-by-the-tests"
+os.environ["TOKEN_SIGNING_KEY"] = TEST_SIGNING_KEY
 
 
 @pytest.fixture(scope="session")
@@ -60,3 +67,35 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
 def session(session_factory: sessionmaker[Session]) -> Iterator[Session]:
     with session_factory() as session:
         yield session
+
+
+@pytest.fixture
+def make_client(session_factory: sessionmaker[Session]) -> Iterator[Callable[[], TestClient]]:
+    """Make clients of the real API, each with its own cookies, so each can be a different User.
+
+    The address uses https, because the client would otherwise not send back a Secure cookie.
+    """
+    from app.database import get_session_factory
+    from app.main import app
+
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
+    yield lambda: TestClient(app, base_url="https://testserver")
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(make_client: Callable[[], TestClient]) -> TestClient:
+    return make_client()
+
+
+@pytest.fixture
+def log() -> Iterator[Callable[[], list[dict[str, Any]]]]:
+    """Copy what the API logs into memory, formatted exactly as it is for the real output."""
+    from app.request_log import json_handler
+
+    stream = io.StringIO()
+    handler = json_handler(stream)
+    logger = logging.getLogger("app")
+    logger.addHandler(handler)
+    yield lambda: [json.loads(line) for line in stream.getvalue().splitlines()]
+    logger.removeHandler(handler)

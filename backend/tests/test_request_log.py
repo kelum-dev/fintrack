@@ -1,10 +1,9 @@
 """The log line each request writes. Routes that fail on purpose are added to a fresh API."""
 
-import io
 import json
 import logging
 import logging.config
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -16,7 +15,7 @@ from pydantic import BaseModel, Field
 from uvicorn.config import LOGGING_CONFIG
 
 from app.main import app
-from app.request_log import configure_logging, json_handler
+from app.request_log import configure_logging
 from tests.helpers import make_api
 
 # Values that must never reach a log: a password, a cookie, an email, an amount, a description
@@ -62,21 +61,6 @@ def client() -> TestClient:
         raise RuntimeError(f"failed while saving {body}")
 
     return TestClient(api, raise_server_exceptions=False)
-
-
-@pytest.fixture
-def log() -> Iterator[Callable[[], list[dict[str, Any]]]]:
-    """Copy what the API logs into memory, formatted exactly as it is for the real output."""
-    stream = io.StringIO()
-    handler = json_handler(stream)
-    logger = logging.getLogger("app")
-    logger.addHandler(handler)
-
-    def lines() -> list[dict[str, Any]]:
-        return [json.loads(line) for line in stream.getvalue().splitlines()]
-
-    yield lines
-    logger.removeHandler(handler)
 
 
 def send_private_values(client: TestClient, method: str, path: str) -> int:

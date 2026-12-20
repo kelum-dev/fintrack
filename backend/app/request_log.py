@@ -62,6 +62,11 @@ def configure_logging() -> None:
         access_logger.addFilter(drop_record)
 
 
+def note_user(request: Request, user_id: int) -> None:
+    """Record who is logged in, for this request's log line."""
+    request.state.user_id = user_id
+
+
 def route_pattern(request: Request) -> str | None:
     """The route that matched, such as /api/accounts/{id}, or None for an unknown address."""
     endpoint = request.scope.get("endpoint")
@@ -105,6 +110,7 @@ def add_request_logging(app: FastAPI) -> None:
             "status": response.status_code,
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             "request_number": request.state.request_number,
+            "user_id": getattr(request.state, "user_id", None),
         }
         if error_details is not None:
             fields["error"] = error_details

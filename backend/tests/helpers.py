@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from httpx2 import Response
 
 from app.errors import add_error_handlers
 from app.request_log import add_request_logging
@@ -10,3 +12,24 @@ def make_api() -> FastAPI:
     add_error_handlers(api)
     add_request_logging(api)
     return api
+
+
+PASSWORD = "plum-orbit-ladder-seven"
+
+
+def sign_up(
+    client: TestClient,
+    email: str = "ada@example.com",
+    password: str = PASSWORD,
+    base_currency: str = "AUD",
+) -> Response:
+    return client.post(
+        "/api/auth/register",
+        json={"email": email, "password": password, "base_currency": base_currency},
+    )
+
+
+def log_in(
+    client: TestClient, email: str = "ada@example.com", password: str = PASSWORD
+) -> Response:
+    return client.post("/api/auth/login", json={"email": email, "password": password})

@@ -1,0 +1,39 @@
+"""Storing and finding Users. The only code that knows about the users table's queries."""
+
+from psycopg import errors
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.users.models import User
+
+EMAIL_INDEX = "uq_users_email_lower"
+
+
+class EmailTaken(Exception):
+    """Another User already has this email, ignoring upper and lower case."""
+
+
+def add_user(session: Session, email: str, password_hash: str, base_currency: str) -> User:
+    user = User(email=email, password_hash=password_hash, base_currency=base_currency)
+    session.add(user)
+    try:
+        # Saving now lets the database's unique index decide, even when two people sign up with
+        # the same email at the same moment. Checking first would leave a gap between the two.
+        session.flush()
+    except IntegrityError as error:
+        if isinstance(error.orig, errors.UniqueViolation) and (
+            error.orig.diag.constraint_name == EMAIL_INDEX
+        ):
+            raise EmailTaken from None
+        raise
+    return user
+
+
+def find_user_by_email(session: Session, email: str) -> User | None:
+    # lower() on both sides matches the unique index, so the search uses it.
+    return session.scalar(select(User).where(func.lower(User.email) == func.lower(email)))
+
+
+def get_user(session: Session, user_id: int) -> User | None:
+    return session.get(User, user_id)
