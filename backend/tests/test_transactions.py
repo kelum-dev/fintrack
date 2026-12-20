@@ -308,6 +308,7 @@ def test_a_transaction_is_deleted_permanently(ada: TestClient, account_id: int) 
 @pytest.mark.parametrize(
     ("method", "path"),
     [
+        ("GET", "/api/transactions"),
         ("POST", "/api/transactions"),
         ("GET", "/api/transactions/1"),
         ("PATCH", "/api/transactions/1"),
