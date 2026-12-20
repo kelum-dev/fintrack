@@ -1,6 +1,5 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
 
 from fastapi import APIRouter, status
 
@@ -8,15 +7,10 @@ from app.auth.dependencies import CurrentUserDep
 from app.categories import service
 from app.categories.schemas import CategoryChanges, CategoryReply, NewCategory
 from app.database import SessionDep
-from app.errors import ApiError, ErrorReply, not_found
+from app.errors import ApiError, errors, not_found
 from app.fields import RowId
 
 router = APIRouter(prefix="/categories", tags=["categories"])
-
-
-def errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
-    """Describes the possible errors in /api/docs."""
-    return {status: {"model": ErrorReply} for status in statuses}
 
 
 @contextmanager
@@ -82,6 +76,7 @@ def change_category(
     responses=errors(403, 404, 409),
 )
 def delete_category(category_id: RowId, user: CurrentUserDep, session: SessionDep) -> None:
-    """Delete one of your Categories, if it has no children."""
+    """Delete one of your Categories, if it has no children. Its Transactions stay, without a
+    Category."""
     with rules_as_replies():
         service.delete_category(session, user.id, category_id)

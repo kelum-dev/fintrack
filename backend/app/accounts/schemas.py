@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.fields import Name, RequestBody
-from app.money import Amount
+from app.money import Amount, Total
 
 AccountType = Literal["checking", "savings", "credit_card", "cash"]
 
@@ -40,4 +40,5 @@ class AccountReply(BaseModel):
     name: str
     type: AccountType
     opening_balance: Amount
+    balance: Total
     archived: bool

@@ -54,4 +54,6 @@ def change_account(
 
 
 def delete_account(session: Session, user_id: int, account_id: int) -> None:
+    """An Account with Transactions can only be archived. Raises AccountNotFound, or
+    AccountHasTransactions from the repository."""
     repository.delete_account(session, get_account(session, user_id, account_id))

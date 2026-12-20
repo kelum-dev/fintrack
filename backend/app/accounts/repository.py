@@ -7,15 +7,20 @@ from decimal import Decimal
 from psycopg import errors
 from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.accounts.models import Account
 
 NAME_INDEX = "uq_accounts_user_id_name_lower"
+TRANSACTIONS_LINK = "fk_transactions_account_id"
 
 
 class AccountNameTaken(Exception):
     """The User already has an Account with this name, ignoring upper and lower case."""
+
+
+class AccountHasTransactions(Exception):
+    """Deleting the Account would leave its Transactions without one."""
 
 
 def save(session: Session) -> None:
@@ -42,7 +47,8 @@ def add_account(
 
 
 def list_accounts(session: Session, user_id: int, *, include_archived: bool) -> Sequence[Account]:
-    query = select(Account).where(Account.user_id == user_id)
+    # undefer adds up every balance in this one query, instead of one more query per Account.
+    query = select(Account).where(Account.user_id == user_id).options(undefer(Account.balance))
     if not include_archived:
         query = query.where(Account.archived.is_(False))
     return session.scalars(query.order_by(func.lower(Account.name), Account.id)).all()
@@ -54,9 +60,31 @@ def find_account(session: Session, user_id: int, account_id: int) -> Account | N
     )
 
 
+def find_account_for_new_transaction(
+    session: Session, user_id: int, account_id: int
+) -> Account | None:
+    """Find the Account and take a shared lock on it. Archiving or deleting it at the same moment
+    waits, or makes this wait and then see the result. Two new Transactions don't wait for each
+    other."""
+    return session.scalar(
+        select(Account)
+        .where(Account.id == account_id, Account.user_id == user_id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
+
+
 def delete_account(session: Session, account: Account) -> None:
     session.delete(account)
-    session.flush()
+    try:
+        # The database refuses if any Transaction points here, even one being added right now.
+        session.flush()
+    except IntegrityError as error:
+        if isinstance(error.orig, errors.ForeignKeyViolation) and (
+            error.orig.diag.constraint_name == TRANSACTIONS_LINK
+        ):
+            raise AccountHasTransactions from None
+        raise
 
 
 def user_has_accounts(session: Session, user_id: int) -> bool:

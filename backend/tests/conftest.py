@@ -13,7 +13,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from psycopg import sql
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 # Set before any test imports the API, so every test uses this database and never the real one.
@@ -130,6 +130,7 @@ def committed_user() -> Iterator[int]:
     from app.accounts.models import Account
     from app.categories.models import Category
     from app.database import get_session_factory
+    from app.transactions.models import Transaction
     from app.users.models import User
 
     factory = get_session_factory()
@@ -144,6 +145,8 @@ def committed_user() -> Iterator[int]:
         user_id = user.id
     yield user_id
     with factory.begin() as session:
+        accounts = select(Account.id).where(Account.user_id == user_id)
+        session.execute(delete(Transaction).where(Transaction.account_id.in_(accounts)))
         session.execute(delete(Account).where(Account.user_id == user_id))
         own = delete(Category).where(Category.user_id == user_id)
         session.execute(own.where(Category.parent_id.is_not(None)))
