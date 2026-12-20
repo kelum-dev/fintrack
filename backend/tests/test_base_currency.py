@@ -1,16 +1,11 @@
 """Changing the base currency, which is only allowed until the User has an Account."""
 
 import threading
-import uuid
-from collections.abc import Iterator
 from decimal import Decimal
 
-import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 
 from app.accounts import service as accounts
-from app.accounts.models import Account
 from app.database import get_session_factory
 from app.users import service as users
 from app.users.models import User
@@ -67,24 +62,6 @@ def test_showing_the_user_needs_a_login(client: TestClient) -> None:
 
 # Two requests at the same moment. These need real, separate database connections that commit,
 # so they don't use the usual test sessions, and they delete what they saved afterwards.
-
-
-@pytest.fixture
-def committed_user() -> Iterator[int]:
-    factory = get_session_factory()
-    with factory.begin() as session:
-        user = User(
-            email=f"race-{uuid.uuid4().hex}@example.com",
-            password_hash="not-a-real-hash",
-            base_currency="AUD",
-        )
-        session.add(user)
-        session.flush()
-        user_id = user.id
-    yield user_id
-    with factory.begin() as session:
-        session.execute(delete(Account).where(Account.user_id == user_id))
-        session.execute(delete(User).where(User.id == user_id))
 
 
 def change_currency_in_another_thread(user_id: int) -> tuple[threading.Thread, list[str]]:
