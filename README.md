@@ -4,7 +4,7 @@
 
 A personal finance tracker that imports bank transactions, categorizes them, tracks budgets and answers questions through an AI assistant.
 
-**Status:** early development. The API works and can be tried in its interactive documentation. There are no web pages yet; they come next.
+**Status:** early development. The API works and can be tried in its interactive documentation. The web pages are being built; so far there is only a start page.
 
 ## Working now
 
@@ -40,18 +40,29 @@ The code is written with [Claude Code](https://claude.com/claude-code), and I re
 
 ## Development
 
-You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and `make`. uv downloads Python 3.13 and the dependencies on first use.
+You need Docker with Compose, [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 22.22.2 or newer, and `make`. uv downloads Python 3.13 and the dependencies on first use.
 
 | Command | Does |
 |---|---|
 | `make up` | Starts PostgreSQL, applies pending migrations and starts the API |
 | `make migrate` | Applies pending migrations without starting the API |
 | `make test` | Runs all tests, starting PostgreSQL if needed, and reports coverage. Fails if service code is below 70% |
-| `make lint` | Checks linting, formatting and types |
+| `make lint` | Checks linting, formatting and types, and that the frontend's types match the API |
+| `make api-types` | Generates the frontend's types again, after a change to what the API sends or accepts |
 
 GitHub runs `make lint` and `make test` on every pull request, and both must pass before it can be merged.
 
 After `make up`, open <http://localhost:8000/api/docs>. The API reloads when you edit code in `backend/app/`.
+
+The frontend is started separately for now:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Then open <http://localhost:5173>. It passes requests under `/api` on to the API, and the page updates when you edit code in `frontend/src/`.
 
 `docker compose logs -f api` follows the API's output. `docker compose down` stops everything and keeps your data.
 
