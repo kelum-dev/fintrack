@@ -20,9 +20,9 @@ In a web browser, a person can do everything the API does:
 ### Pages
 
 1. The pages are Sign up, Log in, Accounts, Transactions, Categories and Settings. Transfers have no page of their own.
-2. After signing up or logging in, a User sees Accounts.
-3. Every page except Sign up and Log in needs a login. An unknown address shows a "page not found" page.
-4. When a login has expired, the User is sent to Log in, and after logging in returns to the page they were on. Anything unsaved in a form is lost.
+2. After signing up, a User sees Accounts. After logging in, they see the page they asked for, or Accounts if they opened Log in directly.
+3. Every page except Sign up and Log in needs a login, and sends anyone without one to Log in. An unknown address shows a "page not found" page.
+4. An expired login is treated the same way, so after logging in the User returns to the page they were on. Anything unsaved in a form is lost.
 
 ### How pages behave
 
@@ -40,7 +40,7 @@ In a web browser, a person can do everything the API does:
 ### Accounts
 
 12. The page lists each Account's name, type and current balance.
-13. A User can add, edit, archive, restore and delete Accounts. One with Transactions can't be deleted, and the page offers archiving instead.
+13. A User can add, edit, archive, restore and delete Accounts. One with Transactions can't be deleted, and the page offers archiving instead. For the opening balance, the User chooses **I have this** or **I owe this** and types the amount without a minus sign.
 14. Archived Accounts are hidden unless "Show archived" is chosen.
 15. Choosing an Account opens Transactions filtered to it.
 
@@ -63,12 +63,12 @@ In a web browser, a person can do everything the API does:
 
 25. Designed for a computer screen, and still usable on a phone.
 26. Built with shadcn/ui and Tailwind CSS, in light mode, with a calm and plain design. The interface is in English.
-27. Dates look like `1 Jan 2027`. Amounts look like `LKR 1,250.00`, in the User's base currency.
+27. Dates look like `1 Jan 2027`. Amounts look like `LKR 1,250.00`, or `-LKR 4.00` when negative, in the User's base currency.
 28. Every action works with the keyboard, and every field has a label.
 
 ### Amounts and types
 
-29. The frontend never does arithmetic with amounts in JavaScript numbers, which are approximate. It sends and shows the exact text the API uses.
+29. The frontend never does arithmetic with amounts in JavaScript numbers, which are approximate. It sends the exact text the API accepts, and adds only the currency and commas to what it shows. A typed amount may have commas between thousands, as in `1,250.00`, and they are removed before sending. Commas anywhere else, as in `1,25`, are refused.
 30. The types for requests and replies are generated from the API's OpenAPI description. Checks fail if they are out of date.
 
 ### Running and checking
