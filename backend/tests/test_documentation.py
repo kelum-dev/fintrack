@@ -43,3 +43,13 @@ def test_every_invalid_input_error_is_described_in_the_shape_the_api_sends() -> 
 
     assert set(shapes) == {"#/components/schemas/ErrorReply"}
     assert "HTTPValidationError" not in description["components"]["schemas"]
+
+
+def test_routes_are_named_after_their_functions() -> None:
+    # The frontend's generated code uses these names, and two routes with one name would clash.
+    paths = client.get("/api/openapi.json").json()["paths"]
+
+    names = [operation["operationId"] for path in paths.values() for operation in path.values()]
+
+    assert "list_accounts" in names
+    assert sorted(names) == sorted(set(names))

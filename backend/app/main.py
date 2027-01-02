@@ -23,6 +23,8 @@ app = FastAPI(
     redoc_url=None,
     # Replaces FastAPI's own description of invalid input, a shape this API never sends.
     responses={422: {"model": ErrorReply}},
+    # Names each route after its function. The frontend's generated code uses these names.
+    generate_unique_id_function=lambda route: route.name,
     # Runs before every route, including ones added later.
     dependencies=[Depends(check_origin)],
 )

@@ -30,6 +30,8 @@ node_modules/
 dist/
 coverage/
 *.log
+# Written by the API each time its types are generated or checked
+frontend/openapi.json
 
 # Operating system
 .DS_Store
