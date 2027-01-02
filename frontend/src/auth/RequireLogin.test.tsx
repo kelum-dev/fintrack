@@ -66,13 +66,16 @@ function returnToTab() {
   })
 }
 
-test.each(["/", "/accounts", "/settings"])("%s needs a login", async (page) => {
-  standInForLogin()
-  const { address } = openApp(page)
+test.each(["/", "/accounts", "/categories", "/settings"])(
+  "%s needs a login",
+  async (page) => {
+    standInForLogin()
+    const { address } = openApp(page)
 
-  expect(await screen.findByRole("heading", { name: "Log in" })).toBeVisible()
-  expect(address()).toBe("/log-in")
-})
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeVisible()
+    expect(address()).toBe("/log-in")
+  },
+)
 
 test("the first address shows Accounts to a User who is logged in", async () => {
   standInForLogin(ana)

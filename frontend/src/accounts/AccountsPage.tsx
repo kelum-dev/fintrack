@@ -10,6 +10,7 @@ import { DeleteAccountDialog } from "@/accounts/DeleteAccountDialog"
 import type { AccountReply } from "@/api/generated"
 import { useUser } from "@/auth/login"
 import { ErrorMessage } from "@/components/ErrorMessage"
+import { LoadStatus } from "@/components/LoadStatus"
 import { Button } from "@/components/ui/button"
 import { showAmount } from "@/money/amounts"
 
@@ -17,7 +18,8 @@ type OpenDialog =
   { kind: "add" } | { kind: "edit" | "delete"; account: AccountReply }
 
 export function AccountsPage() {
-  const { data: accounts, error, refetch } = useAccounts()
+  const query = useAccounts()
+  const accounts = query.data
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const closeDialog = () => setDialog(null)
 
@@ -27,16 +29,8 @@ export function AccountsPage() {
         <h1 className="text-2xl font-semibold">Accounts</h1>
         <Button onClick={() => setDialog({ kind: "add" })}>Add Account</Button>
       </div>
-      {error && (
-        <div className="space-y-4">
-          <ErrorMessage error={error} />
-          <Button variant="outline" onClick={() => void refetch()}>
-            Try again
-          </Button>
-        </div>
-      )}
+      <LoadStatus query={query} />
       {accounts && <AccountList accounts={accounts} onOpen={setDialog} />}
-      {!accounts && !error && <p role="status">Loading…</p>}
 
       {dialog?.kind === "add" && <AccountDialog onClose={closeDialog} />}
       {dialog?.kind === "edit" && (
