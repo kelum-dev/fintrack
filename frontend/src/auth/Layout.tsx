@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 /** The pages in the menu. */
 const PAGES = [
   { address: "/accounts", name: "Accounts" },
+  { address: "/transactions", name: "Transactions" },
   { address: "/categories", name: "Categories" },
   { address: "/settings", name: "Settings" },
 ]

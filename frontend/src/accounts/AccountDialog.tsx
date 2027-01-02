@@ -12,26 +12,19 @@ import type { AccountReply } from "@/api/generated"
 import { FormDialog } from "@/components/FormDialog"
 import { FormField } from "@/components/FormField"
 import { markFields } from "@/components/markFields"
+import { RadioOption } from "@/components/RadioOption"
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { nameField } from "@/lib/name"
-import { readAmount } from "@/money/amounts"
+import { amountField } from "@/money/amountField"
 
 // The names match the API's, so markFields can find the fields that an error names.
 const accountForm = z.object({
   name: nameField,
   type: z.enum(ACCOUNT_TYPES, "Choose a type."),
   direction: z.enum(["have", "owe"]),
-  opening_balance: z.string().transform((typed, context) => {
-    const amount = readAmount(typed)
-    if (amount !== undefined) return amount
-    context.addIssue({
-      code: "custom",
-      message: "Enter an amount such as 1,250.00, without a minus sign.",
-    })
-    return z.NEVER
-  }),
+  opening_balance: amountField,
 })
 
 type Typed = z.input<typeof accountForm>
@@ -117,24 +110,16 @@ export function AccountDialog({ account, onClose }: Props) {
           What it held or owed before the first Transaction you record.
         </FieldDescription>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              value="have"
-              className="accent-primary"
-              {...form.register("direction")}
-            />
-            I have this
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              value="owe"
-              className="accent-primary"
-              {...form.register("direction")}
-            />
-            I owe this
-          </label>
+          <RadioOption
+            label="I have this"
+            value="have"
+            {...form.register("direction")}
+          />
+          <RadioOption
+            label="I owe this"
+            value="owe"
+            {...form.register("direction")}
+          />
         </div>
         <FormField label="Amount" problem={errors.opening_balance}>
           {(inputProps) => (

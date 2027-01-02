@@ -12,7 +12,8 @@ import {
 } from "@/api/generated"
 import { useChange } from "@/api/useChange"
 
-const ACCOUNTS = ["accounts"]
+/** The key of the Accounts, whose balances follow their Transactions. */
+export const ACCOUNTS = ["accounts"]
 
 export const ACCOUNT_TYPE_NAMES: Record<AccountReply["type"], string> = {
   checking: "Checking",
@@ -34,14 +35,14 @@ export function useAccounts() {
 }
 
 export const useAddAccount = () =>
-  useChange(ACCOUNTS, (body: NewAccount) => ask(addAccount({ body })))
+  useChange([ACCOUNTS], (body: NewAccount) => ask(addAccount({ body })))
 
 export const useChangeAccount = () =>
-  useChange(ACCOUNTS, ({ id, ...body }: AccountChanges & { id: number }) =>
+  useChange([ACCOUNTS], ({ id, ...body }: AccountChanges & { id: number }) =>
     ask(changeAccount({ path: { account_id: id }, body })),
   )
 
 export const useDeleteAccount = () =>
-  useChange(ACCOUNTS, (id: number) =>
+  useChange([ACCOUNTS], (id: number) =>
     ask(deleteAccount({ path: { account_id: id } })),
   )
