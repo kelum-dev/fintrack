@@ -1,6 +1,7 @@
-import type { FormEventHandler, ReactNode } from "react"
+import type { ComponentProps, FormEventHandler, ReactNode } from "react"
 
 import { ErrorMessage } from "@/components/ErrorMessage"
+import { LoadStatus } from "@/components/LoadStatus"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,6 +14,8 @@ import { FieldGroup } from "@/components/ui/field"
 
 type Props = {
   title: string
+  /** What the fields start from, as useQuery returned it, if it has to be fetched first. */
+  loading?: ComponentProps<typeof LoadStatus>["query"]
   /** What saves the form, as useMutation returned it. */
   saving: { isPending: boolean; error: Error | null }
   onSubmit: FormEventHandler<HTMLFormElement>
@@ -24,11 +27,13 @@ type Props = {
 /** A form for adding or editing, in a dialog over the list. Show it only while it is needed. */
 export function FormDialog({
   title,
+  loading,
   saving: { isPending, error },
   onSubmit,
   onClose,
   children,
 }: Props) {
+  const isLoaded = !loading || (!loading.isPending && !loading.error)
   return (
     <Dialog
       open
@@ -47,7 +52,7 @@ export function FormDialog({
         </DialogHeader>
         <form noValidate className="grid gap-4" onSubmit={onSubmit}>
           <FieldGroup>
-            {children}
+            {isLoaded ? children : <LoadStatus query={loading} />}
             {error && <ErrorMessage error={error} />}
           </FieldGroup>
           <DialogFooter>
@@ -59,9 +64,11 @@ export function FormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              Save
-            </Button>
+            {isLoaded && (
+              <Button type="submit" disabled={isPending}>
+                Save
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

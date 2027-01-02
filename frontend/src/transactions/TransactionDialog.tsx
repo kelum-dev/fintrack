@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
+import { AccountOptions } from "@/accounts/AccountOptions"
 import type {
   AccountReply,
   CategoryReply,
@@ -16,10 +17,10 @@ import { FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import { dateField } from "@/lib/dateField"
+import { pastDateField } from "@/lib/dateField"
 import { today } from "@/lib/dates"
 import { textField } from "@/lib/text"
-import { amountField } from "@/money/amountField"
+import { nonZeroAmountField } from "@/money/amountField"
 import {
   useAddTransaction,
   useChangeTransaction,
@@ -28,14 +29,8 @@ import {
 // The names match the API's, so markFields can find the fields that an error names.
 const transactionForm = z.object({
   direction: z.enum(["out", "in"]),
-  amount: amountField.refine(
-    (amount) => /[1-9]/.test(amount),
-    "The amount can't be zero.",
-  ),
-  date: dateField
-    .min(1, "Enter a date.")
-    // As text in this order, a later date is also a greater one.
-    .refine((date) => date <= today(), "The date can't be in the future."),
+  amount: nonZeroAmountField,
+  date: pastDateField,
   description: textField(500).min(1, "Enter a description."),
   merchant: textField(100),
   account_id: z.string().min(1, "Choose an Account."),
@@ -165,22 +160,10 @@ export function TransactionDialog(props: Props) {
               {...inputProps}
               {...form.register("account_id")}
             >
-              {!transaction && (
-                <NativeSelectOption value="">
-                  Choose an Account
-                </NativeSelectOption>
-              )}
-              {accounts
-                // An existing Transaction can stay in an archived Account.
-                .filter(
-                  ({ id, archived }) =>
-                    !archived || id === transaction?.account_id,
-                )
-                .map(({ id, name }) => (
-                  <NativeSelectOption key={id} value={id}>
-                    {name}
-                  </NativeSelectOption>
-                ))}
+              <AccountOptions
+                accounts={accounts}
+                current={transaction && [transaction.account_id]}
+              />
             </NativeSelect>
           )}
         </FormField>
