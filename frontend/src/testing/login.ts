@@ -32,6 +32,8 @@ export const notLoggedIn = () =>
 /**
  * Stands in for the login routes, for Ana and Ben with any password. What it returns remembers
  * who is logged in, as the cookie does. Setting `user` to null is a login that expired.
+ *
+ * Accounts, the page after a login, is empty until a test prepares something else for it.
  */
 export function standInForLogin(user: UserReply | null = null) {
   const login = { user }
@@ -48,6 +50,9 @@ export function standInForLogin(user: UserReply | null = null) {
       login.user = null
       return new HttpResponse(null, { status: 204 })
     }),
+    http.get("/api/accounts", () =>
+      login.user ? HttpResponse.json([]) : notLoggedIn(),
+    ),
   )
   return login
 }

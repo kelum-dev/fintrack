@@ -53,7 +53,7 @@ export function Layout({ user }: { user: UserReply }) {
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
         {logOut.error && <ErrorMessage error={logOut.error} />}
-        <Outlet />
+        <Outlet context={user} />
       </main>
     </>
   )
