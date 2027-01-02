@@ -37,7 +37,11 @@ export function FormDialog({
       // While saving, it stays open to show how that ended.
       onOpenChange={() => !isPending && onClose()}
     >
-      <DialogContent showCloseButton={false}>
+      <DialogContent
+        showCloseButton={false}
+        // A long form scrolls on a small screen. Otherwise its buttons could be out of reach.
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

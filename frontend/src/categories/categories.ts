@@ -11,6 +11,7 @@ import {
   type NewCategory,
 } from "@/api/generated"
 import { useChange } from "@/api/useChange"
+import { TRANSACTIONS } from "@/transactions/transactions"
 
 const CATEGORIES = ["categories"]
 
@@ -30,15 +31,17 @@ export function useCategories() {
 }
 
 export const useAddCategory = () =>
-  useChange(CATEGORIES, (body: NewCategory) => ask(addCategory({ body })))
+  useChange([CATEGORIES], (body: NewCategory) => ask(addCategory({ body })))
 
 export const useChangeCategory = () =>
-  useChange(CATEGORIES, ({ id, ...body }: CategoryChanges & { id: number }) =>
-    ask(changeCategory({ path: { category_id: id }, body })),
+  useChange(
+    [CATEGORIES, TRANSACTIONS],
+    ({ id, ...body }: CategoryChanges & { id: number }) =>
+      ask(changeCategory({ path: { category_id: id }, body })),
   )
 
 export const useDeleteCategory = () =>
-  useChange(CATEGORIES, (id: number) =>
+  useChange([CATEGORIES, TRANSACTIONS], (id: number) =>
     ask(deleteCategory({ path: { category_id: id } })),
   )
 
