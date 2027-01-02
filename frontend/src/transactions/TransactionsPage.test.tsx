@@ -50,6 +50,10 @@ afterEach(() => vi.useRealTimers())
 
 const button = (name: string) => screen.getByRole("button", { name })
 
+/** A field of the open form. The filters behind it have an Account and a Category too. */
+const field = (label: string) =>
+  within(screen.getByRole("dialog")).getByLabelText(label)
+
 /** The list item of one Transaction. */
 async function row(description: string) {
   const item = (await screen.findByText(description)).closest("li")
@@ -71,7 +75,7 @@ type Typed = {
 async function fillIn(user: UserEvent, typed: Typed) {
   const { moneyIn, account, category, ...texts } = typed
   if (moneyIn !== undefined) {
-    await user.click(screen.getByLabelText(moneyIn ? "Money in" : "Money out"))
+    await user.click(field(moneyIn ? "Money in" : "Money out"))
   }
   for (const [label, text] of [
     ["Amount", texts.amount],
@@ -81,14 +85,14 @@ async function fillIn(user: UserEvent, typed: Typed) {
     ["Note (optional)", texts.note],
   ] as const) {
     if (text === undefined) continue
-    await user.clear(screen.getByLabelText(label))
-    if (text) await user.type(screen.getByLabelText(label), text)
+    await user.clear(field(label))
+    if (text) await user.type(field(label), text)
   }
   if (account) {
-    await user.selectOptions(screen.getByLabelText("Account"), account)
+    await user.selectOptions(field("Account"), account)
   }
   if (category) {
-    await user.selectOptions(screen.getByLabelText("Category"), category)
+    await user.selectOptions(field("Category"), category)
   }
 }
 
@@ -116,7 +120,7 @@ async function openForm(user: UserEvent) {
 }
 
 const choices = (label: string) =>
-  within(screen.getByLabelText(label))
+  within(field(label))
     .getAllByRole("option")
     .map((option) => option.textContent)
 
@@ -331,7 +335,7 @@ test("adds a Transaction, as money out unless Money in is chosen", async () => {
   const { user, state } = openTransactions(pay)
 
   await openForm(user)
-  expect(screen.getByLabelText("Money out")).toBeChecked()
+  expect(field("Money out")).toBeChecked()
   await fillIn(user, {
     ...coffee,
     amount: "1,250.00",
@@ -376,7 +380,7 @@ test("a new Transaction starts with today's date", async () => {
 
   await openForm(user)
 
-  expect(screen.getByLabelText("Date")).toHaveValue("2026-11-03")
+  expect(field("Date")).toHaveValue("2026-11-03")
 })
 
 test("offers every Category, and only Accounts that aren't archived", async () => {
@@ -398,7 +402,7 @@ test("an empty form says what each field needs, and sends nothing", async () => 
   const { user, state } = openTransactions()
 
   await openForm(user)
-  await user.clear(screen.getByLabelText("Date"))
+  await user.clear(field("Date"))
   await user.click(button("Save"))
 
   await screen.findByText("Choose an Account.")
@@ -408,11 +412,11 @@ test("an empty form says what each field needs, and sends nothing", async () => 
     ["Description", "Enter a description."],
     ["Account", "Choose an Account."],
   ] as const) {
-    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message)
+    expect(field(label)).toHaveAccessibleDescription(message)
   }
-  expect(screen.getByLabelText("Merchant (optional)")).toBeValid()
-  expect(screen.getByLabelText("Category")).toBeValid()
-  expect(screen.getByLabelText("Note (optional)")).toBeValid()
+  expect(field("Merchant (optional)")).toBeValid()
+  expect(field("Category")).toBeValid()
+  expect(field("Note (optional)")).toBeValid()
   expect(state.sent).toEqual([])
 })
 
@@ -422,14 +426,14 @@ test.each<[string, Typed, string]>([
   ["an amount of zero", { amount: "0.00" }, "Amount"],
   ["a year of two digits", { date: "0026-11-03" }, "Date"],
   ["a description of spaces", { description: "  " }, "Description"],
-])("%s is refused before sending", async (_case, details, field) => {
+])("%s is refused before sending", async (_case, details, label) => {
   const { user, state } = openTransactions()
 
   await openForm(user)
   await fillIn(user, { ...coffee, ...details })
   await user.click(button("Save"))
 
-  await waitFor(() => expect(screen.getByLabelText(field)).toBeInvalid())
+  await waitFor(() => expect(field(label)).toBeInvalid())
   expect(state.sent).toEqual([])
 })
 
@@ -442,19 +446,19 @@ test.each([
 
   await openForm(user)
   await fillIn(user, coffee)
-  await user.clear(screen.getByLabelText(label))
-  await user.click(screen.getByLabelText(label))
+  await user.clear(field(label))
+  await user.click(field(label))
   await user.paste("a".repeat(limit + 1))
   await user.click(button("Save"))
 
   await waitFor(() =>
-    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+    expect(field(label)).toHaveAccessibleDescription(
       `Use at most ${limit} characters.`,
     ),
   )
   expect(state.sent).toEqual([])
 
-  await user.click(screen.getByLabelText(label))
+  await user.click(field(label))
   await user.keyboard("{End}{Backspace}")
   await user.click(button("Save"))
   await waitFor(() => expect(state.sent).toHaveLength(1))
@@ -468,7 +472,7 @@ test("a date after today is refused, and today is not", async () => {
   await fillIn(user, { ...coffee, date: "2026-11-04" })
   await user.click(button("Save"))
   await waitFor(() =>
-    expect(screen.getByLabelText("Date")).toHaveAccessibleDescription(
+    expect(field("Date")).toHaveAccessibleDescription(
       "The date can't be in the future.",
     ),
   )
@@ -494,8 +498,8 @@ test("the API's refusal is shown in the form, with the field it names", async ()
 
   const dialog = within(screen.getByRole("dialog"))
   expect(await dialog.findByText(message)).toBeInTheDocument()
-  expect(screen.getByLabelText("Date")).toBeInvalid()
-  expect(screen.getByLabelText("Description")).toHaveValue("Coffee")
+  expect(field("Date")).toBeInvalid()
+  expect(field("Description")).toHaveValue("Coffee")
 })
 
 test("after a change, the Accounts page has the new balance at once", async () => {
@@ -520,16 +524,14 @@ test("edits a Transaction, starting from what it has now", async () => {
   await user.click(
     await screen.findByRole("button", { name: "Edit KEELLS 0042, 1 Jan 2027" }),
   )
-  expect(screen.getByLabelText("Money out")).toBeChecked()
-  expect(screen.getByLabelText("Amount")).toHaveValue("4.00")
-  expect(screen.getByLabelText("Date")).toHaveValue("2027-01-01")
-  expect(screen.getByLabelText("Description")).toHaveValue("KEELLS 0042")
-  expect(screen.getByLabelText("Merchant (optional)")).toHaveValue("Keells")
-  expect(screen.getByLabelText("Account")).toHaveDisplayValue("Visa")
-  expect(screen.getByLabelText("Category")).toHaveDisplayValue(
-    "Food / Groceries",
-  )
-  expect(screen.getByLabelText("Note (optional)")).toHaveValue("Milk and bread")
+  expect(field("Money out")).toBeChecked()
+  expect(field("Amount")).toHaveValue("4.00")
+  expect(field("Date")).toHaveValue("2027-01-01")
+  expect(field("Description")).toHaveValue("KEELLS 0042")
+  expect(field("Merchant (optional)")).toHaveValue("Keells")
+  expect(field("Account")).toHaveDisplayValue("Visa")
+  expect(field("Category")).toHaveDisplayValue("Food / Groceries")
+  expect(field("Note (optional)")).toHaveValue("Milk and bread")
   await fillIn(user, {
     moneyIn: true,
     amount: "20.5",
@@ -565,8 +567,8 @@ test("money in is edited as Money in", async () => {
     }),
   )
 
-  expect(screen.getByLabelText("Money in")).toBeChecked()
-  expect(screen.getByLabelText("Amount")).toHaveValue("1250.00")
+  expect(field("Money in")).toBeChecked()
+  expect(field("Amount")).toHaveValue("1250.00")
 })
 
 test("a Transaction in an archived Account can be corrected and stays there", async () => {
@@ -578,7 +580,7 @@ test("a Transaction in an archived Account can be corrected and stays there", as
     }),
   )
   expect(choices("Account")).toEqual(["Everyday", "Visa", "Old savings"])
-  expect(screen.getByLabelText("Account")).toHaveDisplayValue("Old savings")
+  expect(field("Account")).toHaveDisplayValue("Old savings")
   await fillIn(user, { description: "Yearly fee" })
   await user.click(button("Save"))
 

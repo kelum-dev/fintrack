@@ -27,6 +27,8 @@ export function openApp(address: string, testPage?: ReactElement) {
     user: userEvent.setup(),
     /** Follows a link to an address inside the app, which keeps what the app remembers. */
     goTo: (next: string) => act(() => router.navigate(next)),
+    /** Does what the browser's Back button does. */
+    goBack: () => act(() => router.navigate(-1)),
     /** The address on show, such as "/accounts?page=2". */
     address: () => {
       const { pathname, search } = router.state.location

@@ -27,3 +27,21 @@ export function readAmount(typed: string): string | undefined {
   // The API takes amounts below one trillion.
   return /^[0-9]{13}/.test(amount) ? undefined : amount
 }
+
+/** The same for an amount that may have a minus sign in front, as in "-1,250.00". */
+export function readSignedAmount(typed: string): string | undefined {
+  const text = typed.trim()
+  if (!text.startsWith("-")) return readAmount(text)
+  const amount = readAmount(text.slice(1))
+  return amount && `-${amount}`
+}
+
+/** A BigInt is a whole number of any size, and always exact. */
+function inCents(amount: string): bigint {
+  const [whole = "", decimals = ""] = amount.split(".")
+  return BigInt(whole + decimals.padEnd(2, "0"))
+}
+
+/** Whether one amount is less than another, so "-10.00" is below "-3.00". */
+export const isBelow = (amount: string, other: string) =>
+  inCents(amount) < inCents(other)

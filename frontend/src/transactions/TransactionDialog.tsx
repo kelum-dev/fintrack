@@ -7,19 +7,16 @@ import type {
   CategoryReply,
   TransactionReply,
 } from "@/api/generated"
-import { childrenOf, KINDS, topLevel } from "@/categories/categories"
+import { CategoryOptions } from "@/categories/CategoryOptions"
 import { FormDialog } from "@/components/FormDialog"
 import { FormField } from "@/components/FormField"
 import { markFields } from "@/components/markFields"
 import { RadioOption } from "@/components/RadioOption"
 import { FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from "@/components/ui/native-select"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
+import { dateField } from "@/lib/dateField"
 import { today } from "@/lib/dates"
 import { textField } from "@/lib/text"
 import { amountField } from "@/money/amountField"
@@ -35,11 +32,8 @@ const transactionForm = z.object({
     (amount) => /[1-9]/.test(amount),
     "The amount can't be zero.",
   ),
-  date: z
-    .string()
+  date: dateField
     .min(1, "Enter a date.")
-    // A browser turns a typed year of 27 into 0027.
-    .regex(/^([1-9][0-9]{3}-.*)?$/, "Enter the year with four digits.")
     // As text in this order, a later date is also a greater one.
     .refine((date) => date <= today(), "The date can't be in the future."),
   description: textField(500).min(1, "Enter a description."),
@@ -198,6 +192,7 @@ export function TransactionDialog(props: Props) {
               {...form.register("category_id")}
             >
               <NativeSelectOption value="">No Category</NativeSelectOption>
+              {/* Both kinds, because money in under a spending Category is a Refund. */}
               <CategoryOptions categories={categories} />
             </NativeSelect>
           )}
@@ -210,22 +205,4 @@ export function TransactionDialog(props: Props) {
       </FormField>
     </FormDialog>
   )
-}
-
-/** Both kinds, whatever the direction: money in under a spending Category is a Refund. */
-function CategoryOptions({ categories }: { categories: CategoryReply[] }) {
-  return KINDS.map(({ kind, name }) => (
-    <NativeSelectOptGroup key={kind} label={name}>
-      {topLevel(categories, kind).flatMap((parent) => [
-        <NativeSelectOption key={parent.id} value={parent.id}>
-          {parent.name}
-        </NativeSelectOption>,
-        ...childrenOf(categories, parent).map((child) => (
-          <NativeSelectOption key={child.id} value={child.id}>
-            {parent.name} / {child.name}
-          </NativeSelectOption>
-        )),
-      ])}
-    </NativeSelectOptGroup>
-  ))
 }

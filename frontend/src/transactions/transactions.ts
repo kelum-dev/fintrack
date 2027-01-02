@@ -11,6 +11,7 @@ import {
   type TransactionChanges,
 } from "@/api/generated"
 import { useChange } from "@/api/useChange"
+import type { Filters } from "@/transactions/filters"
 
 const PAGE_SIZE = 50
 
@@ -20,15 +21,30 @@ export const TRANSACTIONS = ["transactions"]
 /** What a change to a Transaction makes out of date. Balances are calculated from them. */
 const AFFECTED = [TRANSACTIONS, ACCOUNTS]
 
-/** One page of the User's Transactions, newest first. Until it arrives, the one before is kept. */
-export function useTransactions(page: number) {
+/**
+ * One page of the User's Transactions that match every filter, newest first. Until it arrives, the
+ * list before is kept.
+ */
+export function useTransactions(filters: Filters, page: number) {
   return useQuery({
-    queryKey: [...TRANSACTIONS, page],
-    queryFn: () =>
-      ask(listTransactions({ query: { page, page_size: PAGE_SIZE } })),
+    queryKey: [...TRANSACTIONS, filters, page],
+    queryFn: () => ask(listTransactions({ query: toQuery(filters, page) })),
     placeholderData: keepPreviousData,
   })
 }
+
+/** The API refuses an empty filter, so those that are off are left out. */
+const toQuery = (filters: Filters, page: number) => ({
+  text: filters.text || undefined,
+  account_id: Number(filters.account_id) || undefined,
+  category_id: Number(filters.category_id) || undefined,
+  date_from: filters.date_from || undefined,
+  date_to: filters.date_to || undefined,
+  amount_min: filters.amount_min || undefined,
+  amount_max: filters.amount_max || undefined,
+  page,
+  page_size: PAGE_SIZE,
+})
 
 export const lastPageOf = (total: number) =>
   Math.max(1, Math.ceil(total / PAGE_SIZE))

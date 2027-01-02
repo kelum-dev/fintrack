@@ -8,6 +8,7 @@ import type {
 import { everyday, oldSavings, visa } from "@/testing/accounts"
 import { api } from "@/testing/api"
 import { groceries, salary } from "@/testing/categories"
+import { errorReply } from "@/testing/login"
 
 const plain = {
   merchant: null,
@@ -77,9 +78,29 @@ const newestFirst = (a: TransactionReply, b: TransactionReply) =>
 /** The API always replies with two decimal places. Test amounts are small, so a number is exact. */
 const asReply = (amount: string) => Number(amount).toFixed(2)
 
+/** Whether a Transaction matches every filter in the query. A parent Category finds only its own. */
+function matches(transaction: TransactionReply, query: URLSearchParams) {
+  const { date, amount, description, merchant } = transaction
+  const text = query.get("text")?.toLowerCase() ?? ""
+  return (
+    date >= (query.get("date_from") ?? "") &&
+    date <= (query.get("date_to") ?? "9999") &&
+    Number(amount) >= Number(query.get("amount_min") ?? -Infinity) &&
+    Number(amount) <= Number(query.get("amount_max") ?? Infinity) &&
+    [String(transaction.account_id), null].includes(query.get("account_id")) &&
+    [String(transaction.category_id), null].includes(
+      query.get("category_id"),
+    ) &&
+    [description, merchant ?? ""].some((part) =>
+      part.toLowerCase().includes(text),
+    )
+  )
+}
+
 /**
- * Stands in for the Transactions routes, starting with these Transactions. What it returns holds
- * the Transactions as they are now, and the body of every change that was sent.
+ * Stands in for the Transactions routes, starting with these Transactions. As in the API, an empty
+ * filter is refused. What it returns holds the Transactions as they are now, and the body of every
+ * change that was sent.
  */
 export function standInForTransactions(...transactions: TransactionReply[]) {
   const state = { transactions, sent: [] as unknown[] }
@@ -88,13 +109,17 @@ export function standInForTransactions(...transactions: TransactionReply[]) {
   api.use(
     http.get("/api/transactions", ({ request }) => {
       const query = new URL(request.url).searchParams
+      if ([...query.values()].includes("")) {
+        return errorReply(422, "invalid_input", "Some fields need fixing.")
+      }
+      const found = state.transactions.filter((each) => matches(each, query))
       const page = Number(query.get("page") ?? 1)
       const page_size = Number(query.get("page_size") ?? 50)
       return HttpResponse.json({
-        items: state.transactions
+        items: found
           .toSorted(newestFirst)
           .slice((page - 1) * page_size, page * page_size),
-        total: state.transactions.length,
+        total: found.length,
         page,
         page_size,
       })

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router"
 
 import { AccountDialog } from "@/accounts/AccountDialog"
 import {
@@ -110,7 +111,14 @@ function AccountRow({ account, isChanging, onArchive, onOpen }: RowProps) {
   return (
     <li className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-40">
-        <p className="font-medium wrap-anywhere">{name}</p>
+        <p className="font-medium wrap-anywhere">
+          <Link
+            to={`/transactions?account_id=${account.id}`}
+            className="underline-offset-4 hover:underline"
+          >
+            {name}
+          </Link>
+        </p>
         <p className="flex gap-2 text-sm text-muted-foreground">
           <span>{ACCOUNT_TYPE_NAMES[account.type]}</span>
           {archived && (
