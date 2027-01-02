@@ -1,3 +1,10 @@
+/** The address of another page of the same list. Everything else in it, such as filters, stays. */
+export function withPage(search: URLSearchParams, page: number): string {
+  const next = new URLSearchParams(search)
+  next.set("page", String(page))
+  return `?${next}`
+}
+
 /** The page numbers to offer: the first, the last and those around this one, with "…" for the rest. */
 export function pageNumbers(page: number, lastPage: number): (number | "…")[] {
   const near = [page - 1, page, page + 1].filter((n) => n > 1 && n < lastPage)

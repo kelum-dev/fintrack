@@ -1,6 +1,11 @@
 import { expect, test } from "vitest"
 
-import { readAmount, showAmount } from "@/money/amounts"
+import {
+  isBelow,
+  readAmount,
+  readSignedAmount,
+  showAmount,
+} from "@/money/amounts"
 
 test.each([
   ["1250.00", "LKR 1,250.00"],
@@ -49,4 +54,34 @@ test.each([
   "1000000000000",
 ])("refuses %j", (typed) => {
   expect(readAmount(typed)).toBeUndefined()
+})
+
+test.each([
+  ["-1,250.00", "-1250.00"],
+  [" -4 ", "-4"],
+  ["4.00", "4.00"],
+  ["0", "0"],
+])("reads %j with its sign as %s", (typed, amount) => {
+  expect(readSignedAmount(typed)).toBe(amount)
+})
+
+test.each(["", "-", "--5", "5-", "+5", "-1,25", "-1000000000000"])(
+  "refuses %j with its sign",
+  (typed) => {
+    expect(readSignedAmount(typed)).toBeUndefined()
+  },
+)
+
+test.each([
+  ["-10.00", "-3.00", true],
+  ["-3.00", "-10.00", false],
+  ["-0.50", "0.05", true],
+  ["9", "10", true],
+  ["4.5", "4.50", false],
+  ["4.50", "4.5", false],
+  ["0.9", "0.85", false],
+  // JavaScript numbers can't tell these two apart.
+  ["9007199254740992.00", "9007199254740993.00", true],
+])("%s is below %s: %s", (amount, other, expected) => {
+  expect(isBelow(amount, other)).toBe(expected)
 })

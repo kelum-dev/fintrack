@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link, Navigate, useSearchParams } from "react-router"
 
 import { useAccounts } from "@/accounts/accounts"
+import { ApiError } from "@/api/ask"
 import type {
   AccountReply,
   CategoryReply,
@@ -12,35 +13,53 @@ import { useUser } from "@/auth/login"
 import { useCategories } from "@/categories/categories"
 import { LoadStatus } from "@/components/LoadStatus"
 import { PageLinks } from "@/components/PageLinks"
+import { withPage } from "@/components/pageNumbers"
 import { Button } from "@/components/ui/button"
 import { showDate } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { showAmount } from "@/money/amounts"
 import { DeleteTransactionDialog } from "@/transactions/DeleteTransactionDialog"
+import { type Filters, readFilters, writeFilters } from "@/transactions/filters"
 import { TransactionDialog } from "@/transactions/TransactionDialog"
+import { TransactionFilters } from "@/transactions/TransactionFilters"
 import { lastPageOf, useTransactions } from "@/transactions/transactions"
 
 type OpenDialog =
   { kind: "add" } | { kind: "edit" | "delete"; transaction: TransactionReply }
 
 /** The page number in the address. Anything else there, such as "banana", means the first page. */
-function usePageNumber() {
-  const [search] = useSearchParams()
+function readPage(search: URLSearchParams) {
   const typed = search.get("page") ?? ""
   return /^[1-9][0-9]{0,8}$/.test(typed) ? Number(typed) : 1
 }
 
 export function TransactionsPage() {
-  const page = usePageNumber()
-  const transactions = useTransactions(page)
+  const [search, setSearch] = useSearchParams()
+  const filters = readFilters(search)
+  const page = readPage(search)
+  const transactions = useTransactions(filters, page)
   const accounts = useAccounts()
   const categories = useCategories()
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const closeDialog = () => setDialog(null)
 
+  /** Leaves out the page number, because the new list starts at its first page. */
+  function filter(next: Filters) {
+    const nextSearch = writeFilters(next)
+    // Choosing the same filters again shouldn't need another step Back.
+    const replace = nextSearch.toString() === search.toString()
+    setSearch(nextSearch, { replace })
+  }
+
   // A Transaction holds only the ids of its Account and Category, so the page needs all three.
   const queries = [transactions, accounts, categories]
-  const failed = queries.filter((query) => query.error)
+  // Only a filter can name something that isn't there, such as a Category deleted since.
+  const isFilterUnknown =
+    transactions.error instanceof ApiError &&
+    transactions.error.code === "not_found"
+  const failed = queries.filter(
+    (query) => query.error && !(query === transactions && isFilterUnknown),
+  )
   const status = {
     isPending: queries.some((query) => query.isPending),
     error: failed[0]?.error ?? null,
@@ -68,16 +87,33 @@ export function TransactionsPage() {
           </Link>
         </p>
       )}
-      {transactions.data && accounts.data && categories.data && (
-        <TransactionList
-          page={page}
-          found={transactions.data}
-          isOutdated={transactions.isPlaceholderData}
+      {accounts.data && categories.data && (
+        <TransactionFilters
+          filters={filters}
           accounts={accounts.data}
           categories={categories.data}
-          onOpen={setDialog}
+          onFilter={filter}
         />
       )}
+      {isFilterUnknown && (
+        <p role="alert" className="text-sm text-destructive">
+          The Account or Category in these filters doesn't exist.
+        </p>
+      )}
+      {transactions.data &&
+        !isFilterUnknown &&
+        accounts.data &&
+        categories.data && (
+          <TransactionList
+            page={page}
+            isFiltered={writeFilters(filters).size > 0}
+            found={transactions.data}
+            isOutdated={transactions.isPlaceholderData}
+            accounts={accounts.data}
+            categories={categories.data}
+            onOpen={setDialog}
+          />
+        )}
 
       {accounts.data && categories.data && dialog?.kind === "add" && (
         <TransactionDialog
@@ -106,6 +142,7 @@ export function TransactionsPage() {
 
 type ListProps = {
   page: number
+  isFiltered: boolean
   found: TransactionPage
   /** Whether `found` is still the page before, because this one hasn't arrived. */
   isOutdated: boolean
@@ -115,17 +152,23 @@ type ListProps = {
 }
 
 function TransactionList(props: ListProps) {
-  const { page, found, isOutdated, accounts, categories, onOpen } = props
+  const { page, isFiltered, found, isOutdated } = props
+  const { accounts, categories, onOpen } = props
+  const [search] = useSearchParams()
   const { items, total } = found
   const lastPage = lastPageOf(total)
 
   // Deleting the only Transaction on the last page leads here too.
   if (page > lastPage && !isOutdated) {
-    return <Navigate to={{ search: `?page=${lastPage}` }} replace />
+    return <Navigate to={{ search: withPage(search, lastPage) }} replace />
   }
-  if (total === 0) {
+  if (total === 0 && !isOutdated) {
     return (
-      <p className="text-muted-foreground">You have no Transactions yet.</p>
+      <p role="status" className="text-muted-foreground">
+        {isFiltered
+          ? "No Transactions match these filters."
+          : "You have no Transactions yet."}
+      </p>
     )
   }
   return (
