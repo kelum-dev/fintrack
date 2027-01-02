@@ -4,7 +4,7 @@
 
 A personal finance tracker that imports bank transactions, categorizes them, tracks budgets and answers questions through an AI assistant.
 
-**Status:** early development. The API works and can be tried in its interactive documentation. The web pages are being built; so far you can sign up, log in, choose your base currency, manage your accounts and categories, and record and find transactions.
+**Status:** early development. The API works and can be tried in its interactive documentation. The web pages cover everything the API does: signing up, accounts, categories, transactions, transfers and settings.
 
 ## Working now
 
@@ -16,7 +16,6 @@ A personal finance tracker that imports bank transactions, categorizes them, tra
 
 ## Planned features
 
-- A web page for transfers
 - CSV import that skips duplicates but keeps genuine repeat purchases
 - Monthly budgets, spending analytics and recurring bill detection
 - Categorization by rules first, then a language model running locally

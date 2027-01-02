@@ -162,16 +162,17 @@ test("shows each Transaction's details, newest first", async () => {
   expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull()
 })
 
-test("the two rows of a Transfer say so, and can't be changed alone", async () => {
+test("the two rows of a Transfer have no Category, and say which Account they are in", async () => {
   openTransactions(transferOut, transferIn, pay)
   await row("ACME PAYROLL")
 
   const names = screen
-    .getAllByRole("button", { name: /^(Edit|Delete) / })
+    .getAllByRole("button", { name: /^Edit / })
     .map((found) => found.getAttribute("aria-label"))
   expect(names).toEqual([
+    "Edit Transfer, Visa, 2 Jan 2027",
+    "Edit Transfer, Everyday, 2 Jan 2027",
     "Edit ACME PAYROLL, 31 Dec 2026",
-    "Delete ACME PAYROLL, 31 Dec 2026",
   ])
   expect(screen.queryByText("No Category")).not.toBeInTheDocument()
 })

@@ -18,8 +18,11 @@ const PAGE_SIZE = 50
 /** The start of every page's key, so it stands for all of them. */
 export const TRANSACTIONS = ["transactions"]
 
-/** What a change to a Transaction makes out of date. Balances are calculated from them. */
-const AFFECTED = [TRANSACTIONS, ACCOUNTS]
+/**
+ * What a change to a Transaction or a Transfer makes out of date. Balances are calculated from
+ * them.
+ */
+export const AFFECTED = [TRANSACTIONS, ACCOUNTS]
 
 /**
  * One page of the User's Transactions that match every filter, newest first. Until it arrives, the

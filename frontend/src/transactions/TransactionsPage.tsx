@@ -23,9 +23,13 @@ import { type Filters, readFilters, writeFilters } from "@/transactions/filters"
 import { TransactionDialog } from "@/transactions/TransactionDialog"
 import { TransactionFilters } from "@/transactions/TransactionFilters"
 import { lastPageOf, useTransactions } from "@/transactions/transactions"
+import { DeleteTransferDialog } from "@/transfers/DeleteTransferDialog"
+import { TransferDialog } from "@/transfers/TransferDialog"
 
 type OpenDialog =
-  { kind: "add" } | { kind: "edit" | "delete"; transaction: TransactionReply }
+  | { kind: "add" }
+  | { kind: "addTransfer" }
+  | { kind: "edit" | "delete"; transaction: TransactionReply }
 
 /** The page number in the address. Anything else there, such as "banana", means the first page. */
 function readPage(search: URLSearchParams) {
@@ -41,7 +45,6 @@ export function TransactionsPage() {
   const accounts = useAccounts()
   const categories = useCategories()
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
-  const closeDialog = () => setDialog(null)
 
   /** Leaves out the page number, because the new list starts at its first page. */
   function filter(next: Filters) {
@@ -65,23 +68,35 @@ export function TransactionsPage() {
     error: failed[0]?.error ?? null,
     refetch: () => failed.forEach((query) => void query.refetch()),
   }
-  const canAdd = accounts.data?.some((account) => !account.archived) ?? false
+  const inUse =
+    accounts.data?.filter((account) => !account.archived).length ?? 0
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Transactions</h1>
-        <Button
-          disabled={!canAdd || !categories.data}
-          onClick={() => setDialog({ kind: "add" })}
-        >
-          Add Transaction
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={inUse < 2 || !categories.data}
+            onClick={() => setDialog({ kind: "addTransfer" })}
+          >
+            Add Transfer
+          </Button>
+          <Button
+            disabled={inUse < 1 || !categories.data}
+            onClick={() => setDialog({ kind: "add" })}
+          >
+            Add Transaction
+          </Button>
+        </div>
       </div>
       <LoadStatus query={status} />
-      {accounts.data && !canAdd && (
+      {accounts.data && inUse < 2 && (
         <p className="text-muted-foreground">
-          A new Transaction needs an Account that isn't archived.{" "}
+          {inUse === 0
+            ? "A new Transaction needs an Account that isn't archived."
+            : "A Transfer needs two Accounts that aren't archived."}{" "}
           <Link to="/accounts" className="underline underline-offset-4">
             Go to Accounts
           </Link>
@@ -115,28 +130,54 @@ export function TransactionsPage() {
           />
         )}
 
-      {accounts.data && categories.data && dialog?.kind === "add" && (
-        <TransactionDialog
+      {accounts.data && categories.data && dialog && (
+        <PageDialog
+          dialog={dialog}
           accounts={accounts.data}
           categories={categories.data}
-          onClose={closeDialog}
-        />
-      )}
-      {accounts.data && categories.data && dialog?.kind === "edit" && (
-        <TransactionDialog
-          transaction={dialog.transaction}
-          accounts={accounts.data}
-          categories={categories.data}
-          onClose={closeDialog}
-        />
-      )}
-      {dialog?.kind === "delete" && (
-        <DeleteTransactionDialog
-          transaction={dialog.transaction}
-          onClose={closeDialog}
+          onClose={() => setDialog(null)}
         />
       )}
     </div>
+  )
+}
+
+type DialogProps = {
+  dialog: OpenDialog
+  accounts: AccountReply[]
+  categories: CategoryReply[]
+  onClose: () => void
+}
+
+/** The dialog that is open. Either row of a Transfer opens the whole Transfer. */
+function PageDialog({ dialog, accounts, categories, onClose }: DialogProps) {
+  const shared = { accounts, onClose }
+  if (dialog.kind === "add") {
+    return <TransactionDialog categories={categories} {...shared} />
+  }
+  if (dialog.kind === "addTransfer") return <TransferDialog {...shared} />
+
+  const { kind, transaction } = dialog
+  const { transfer_id } = transaction
+  if (kind === "edit") {
+    return transfer_id === null ? (
+      <TransactionDialog
+        transaction={transaction}
+        categories={categories}
+        {...shared}
+      />
+    ) : (
+      <TransferDialog transferId={transfer_id} {...shared} />
+    )
+  }
+  return transfer_id === null ? (
+    <DeleteTransactionDialog transaction={transaction} onClose={onClose} />
+  ) : (
+    <DeleteTransferDialog
+      transferId={transfer_id}
+      transaction={transaction}
+      onClose={onClose}
+    />
   )
 }
 
@@ -213,8 +254,11 @@ function TransactionRow(props: RowProps) {
   const { base_currency } = useUser()
   const { date, description, merchant, amount, transfer_id } = transaction
   const isTransfer = transfer_id !== null
-  // Descriptions repeat, so a screen reader needs the date too.
-  const label = `${description}, ${showDate(date)}`
+  // Descriptions repeat, so a screen reader needs the date too. A Transfer's two rows differ only
+  // in their Account.
+  const label = [description, isTransfer && account?.name, showDate(date)]
+    .filter(Boolean)
+    .join(", ")
 
   return (
     // In columns on a computer. On a phone: date and amount, then the description, then the rest.
@@ -236,26 +280,22 @@ function TransactionRow(props: RowProps) {
         {showAmount(amount, base_currency)}
       </p>
       <div className="order-3 flex justify-end gap-1 md:order-none">
-        {!isTransfer && (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Edit ${label}`}
-              onClick={() => onOpen({ kind: "edit", transaction })}
-            >
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Delete ${label}`}
-              onClick={() => onOpen({ kind: "delete", transaction })}
-            >
-              Delete
-            </Button>
-          </>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Edit ${label}`}
+          onClick={() => onOpen({ kind: "edit", transaction })}
+        >
+          Edit
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Delete ${label}`}
+          onClick={() => onOpen({ kind: "delete", transaction })}
+        >
+          Delete
+        </Button>
       </div>
     </li>
   )

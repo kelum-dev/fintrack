@@ -13,6 +13,12 @@ export const amountField = z.string().transform((typed, context) => {
   return z.NEVER
 })
 
+/** The same for money that moves, which can't be nothing. */
+export const nonZeroAmountField = amountField.refine(
+  (amount) => /[1-9]/.test(amount),
+  "The amount can't be zero.",
+)
+
 /** An amount with its sign, such as "-1250.00", or an empty text for none. */
 export const signedAmountField = z.string().transform((typed, context) => {
   const amount = typed.trim() === "" ? "" : readSignedAmount(typed)
