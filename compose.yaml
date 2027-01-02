@@ -9,6 +9,9 @@ x-backend: &backend
     # Inside Docker, the database is reached by its service name and its own port.
     POSTGRES_HOST: db
     POSTGRES_PORT: "5432"
+    # The pages that may ask for changes: /api/docs and the frontend. Set here because a value
+    # here wins over one in .env, and older .env files have a list without the frontend.
+    ALLOWED_ORIGINS: http://localhost:8000,http://localhost:5173
   volumes:
     # Shares the code so edits reload the API. `z` lets Docker read it on systems with SELinux.
     - ./backend/app:/app/app:ro,z
