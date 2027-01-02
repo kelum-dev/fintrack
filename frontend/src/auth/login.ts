@@ -1,4 +1,5 @@
 import { type QueryClient, useQuery } from "@tanstack/react-query"
+import { useOutletContext } from "react-router"
 
 import { ApiError, ask } from "@/api/ask"
 import { showMe, type UserReply } from "@/api/generated"
@@ -46,4 +47,9 @@ export function useLoggedInUser() {
     queryKey: LOGGED_IN_USER,
     queryFn: ({ client }) => findLoggedInUser(client),
   })
+}
+
+/** The logged-in User, for any page inside RequireLogin. Layout hands it down. */
+export function useUser() {
+  return useOutletContext<UserReply>()
 }

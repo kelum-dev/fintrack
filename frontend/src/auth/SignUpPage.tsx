@@ -15,10 +15,8 @@ import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { characters } from "@/lib/characters"
 import { CURRENCIES, CURRENCY_NAMES } from "@/users/currencies"
-
-// Counts an emoji as one character, as the API does. `length` counts most of them as two.
-const characters = (text: string) => [...text].length
 
 // Quick help while filling in the form. The API checks everything again, and knows more rules.
 const signUpForm = z.object({

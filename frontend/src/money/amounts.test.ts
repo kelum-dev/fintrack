@@ -1,0 +1,52 @@
+import { expect, test } from "vitest"
+
+import { readAmount, showAmount } from "@/money/amounts"
+
+test.each([
+  ["1250.00", "LKR 1,250.00"],
+  ["-4.00", "-LKR 4.00"],
+  ["0.00", "LKR 0.00"],
+  ["999.99", "LKR 999.99"],
+  ["-1234567.89", "-LKR 1,234,567.89"],
+  // A JavaScript number would show this one as ...992.00.
+  ["9007199254740993.00", "LKR 9,007,199,254,740,993.00"],
+])("shows %s as %s", (amount, shown) => {
+  expect(showAmount(amount, "LKR")).toBe(shown)
+})
+
+test.each([
+  ["1250", "1250"],
+  ["1,250.00", "1250.00"],
+  ["1,234,567.8", "1234567.8"],
+  [" 12.50 ", "12.50"],
+  ["0.05", "0.05"],
+  ["999,999,999,999.99", "999999999999.99"],
+])("reads %j as %s", (typed, amount) => {
+  expect(readAmount(typed)).toBe(amount)
+})
+
+test.each([
+  "",
+  "abc",
+  "1,25",
+  "12,50",
+  "1,2500",
+  "1250,000",
+  ",250",
+  "1,250,",
+  "1.250,00",
+  // In some countries this means 0.125, so reading it as 125 would be a guess.
+  "0,125",
+  "12.505",
+  "12.",
+  ".50",
+  "1.5,000",
+  "-5",
+  "+5",
+  "1e5",
+  "1 250",
+  "٣",
+  "1000000000000",
+])("refuses %j", (typed) => {
+  expect(readAmount(typed)).toBeUndefined()
+})
