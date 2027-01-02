@@ -7,6 +7,7 @@ import { changeMe, type UserChanges } from "@/api/generated"
 import { setLoggedInUser, useUser } from "@/auth/login"
 import { ErrorMessage } from "@/components/ErrorMessage"
 import { FormField } from "@/components/FormField"
+import { LoadStatus } from "@/components/LoadStatus"
 import { markFields } from "@/components/markFields"
 import { Button } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -16,7 +17,8 @@ import { CurrencyOptions } from "@/users/CurrencyOptions"
 export function SettingsPage() {
   const { email, base_currency } = useUser()
   // Archived Accounts are included, and they lock the currency too.
-  const { data: accounts, error, refetch } = useAccounts()
+  const query = useAccounts()
+  const accounts = query.data
   const canChange = accounts?.length === 0
 
   return (
@@ -41,15 +43,7 @@ export function SettingsPage() {
           archived one, because its amounts are already in this currency.
         </p>
       )}
-      {error && (
-        <div className="space-y-4">
-          <ErrorMessage error={error} />
-          <Button variant="outline" onClick={() => void refetch()}>
-            Try again
-          </Button>
-        </div>
-      )}
-      {!accounts && !error && <p role="status">Loading…</p>}
+      <LoadStatus query={query} />
     </div>
   )
 }

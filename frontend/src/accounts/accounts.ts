@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 
 import { ask } from "@/api/ask"
 import {
@@ -10,6 +10,7 @@ import {
   listAccounts,
   type NewAccount,
 } from "@/api/generated"
+import { useChange } from "@/api/useChange"
 
 const ACCOUNTS = ["accounts"]
 
@@ -32,29 +33,15 @@ export function useAccounts() {
   })
 }
 
-/**
- * A change to Accounts. It counts as finished once the list has been fetched again, so a dialog
- * that closes then shows the new values behind it.
- */
-function useAccountMutation<Input, Reply>(
-  change: (input: Input) => Promise<Reply>,
-) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: change,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ACCOUNTS }),
-  })
-}
-
 export const useAddAccount = () =>
-  useAccountMutation((body: NewAccount) => ask(addAccount({ body })))
+  useChange(ACCOUNTS, (body: NewAccount) => ask(addAccount({ body })))
 
 export const useChangeAccount = () =>
-  useAccountMutation(({ id, ...body }: AccountChanges & { id: number }) =>
+  useChange(ACCOUNTS, ({ id, ...body }: AccountChanges & { id: number }) =>
     ask(changeAccount({ path: { account_id: id }, body })),
   )
 
 export const useDeleteAccount = () =>
-  useAccountMutation((id: number) =>
+  useChange(ACCOUNTS, (id: number) =>
     ask(deleteAccount({ path: { account_id: id } })),
   )
