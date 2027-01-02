@@ -16,7 +16,8 @@ import { FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { characters } from "@/lib/characters"
-import { CURRENCIES, CURRENCY_NAMES } from "@/users/currencies"
+import { CURRENCIES } from "@/users/currencies"
+import { CurrencyOptions } from "@/users/CurrencyOptions"
 
 // Quick help while filling in the form. The API checks everything again, and knows more rules.
 const signUpForm = z.object({
@@ -89,11 +90,7 @@ export function SignUpPage() {
                 <NativeSelectOption value="">
                   Choose a currency
                 </NativeSelectOption>
-                {CURRENCIES.map((currency) => (
-                  <NativeSelectOption key={currency} value={currency}>
-                    {currency} – {CURRENCY_NAMES[currency]}
-                  </NativeSelectOption>
-                ))}
+                <CurrencyOptions />
               </NativeSelect>
             )}
           </FormField>

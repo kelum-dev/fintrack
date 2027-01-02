@@ -7,6 +7,12 @@ import { setLoggedInUser } from "@/auth/login"
 import { ErrorMessage } from "@/components/ErrorMessage"
 import { Button } from "@/components/ui/button"
 
+/** The pages in the menu. */
+const PAGES = [
+  { address: "/accounts", name: "Accounts" },
+  { address: "/settings", name: "Settings" },
+]
+
 /** What surrounds every page that needs a login. */
 export function Layout({ user }: { user: UserReply }) {
   const queryClient = useQueryClient()
@@ -29,12 +35,15 @@ export function Layout({ user }: { user: UserReply }) {
             FinTrack
           </Link>
           <nav className="flex gap-4 text-sm">
-            <NavLink
-              to="/accounts"
-              className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground"
-            >
-              Accounts
-            </NavLink>
+            {PAGES.map(({ address, name }) => (
+              <NavLink
+                key={address}
+                to={address}
+                className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground"
+              >
+                {name}
+              </NavLink>
+            ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="break-all text-muted-foreground">

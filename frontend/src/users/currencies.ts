@@ -21,3 +21,7 @@ export const CURRENCY_NAMES: Record<Currency, string> = {
 }
 
 export const CURRENCIES = Object.keys(CURRENCY_NAMES) as Currency[]
+
+/** A currency as the person reads it, such as "LKR – Sri Lankan rupee". */
+export const showCurrency = (currency: Currency) =>
+  `${currency} – ${CURRENCY_NAMES[currency]}`

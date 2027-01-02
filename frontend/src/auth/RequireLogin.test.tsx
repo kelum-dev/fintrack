@@ -66,7 +66,7 @@ function returnToTab() {
   })
 }
 
-test.each(["/", "/accounts"])("%s needs a login", async (page) => {
+test.each(["/", "/accounts", "/settings"])("%s needs a login", async (page) => {
   standInForLogin()
   const { address } = openApp(page)
 

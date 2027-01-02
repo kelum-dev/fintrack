@@ -1,6 +1,11 @@
 import { http, HttpResponse } from "msw"
 
-import type { ErrorReply, LoginRequest, UserReply } from "@/api/generated"
+import type {
+  ErrorReply,
+  LoginRequest,
+  UserChanges,
+  UserReply,
+} from "@/api/generated"
 import { api } from "@/testing/api"
 
 export const ana: UserReply = {
@@ -30,7 +35,7 @@ export const notLoggedIn = () =>
   errorReply(401, "not_logged_in", "Log in to continue.")
 
 /**
- * Stands in for the login routes, for Ana and Ben with any password. What it returns remembers
+ * Stands in for the login and User routes, for Ana and Ben with any password. What it returns remembers
  * who is logged in, as the cookie does. Setting `user` to null is a login that expired.
  *
  * Accounts, the page after a login, is empty until a test prepares something else for it.
@@ -41,6 +46,11 @@ export function standInForLogin(user: UserReply | null = null) {
     http.get("/api/users/me", () =>
       login.user ? HttpResponse.json(login.user) : notLoggedIn(),
     ),
+    http.patch<never, UserChanges>("/api/users/me", async ({ request }) => {
+      if (!login.user) return notLoggedIn()
+      login.user = { ...login.user, ...(await request.json()) }
+      return HttpResponse.json(login.user)
+    }),
     http.post<never, LoginRequest>("/api/auth/login", async ({ request }) => {
       const { email } = await request.json()
       login.user = email === ben.email ? ben : ana

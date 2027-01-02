@@ -20,15 +20,19 @@ function forgetData(queryClient: QueryClient) {
   })
 }
 
-/** Call this after every login and log-out. No data stays behind for the next User to see. */
+/**
+ * Call this after every login and log-out, and after a change to the User. What was kept stays only
+ * if it belongs to the same User, so nothing is left behind for the next one to see.
+ */
 export function setLoggedInUser(
   queryClient: QueryClient,
   user: UserReply | null,
 ) {
+  const before = queryClient.getQueryData<UserReply | null>(LOGGED_IN_USER)
   // An answer still on its way is about the User before.
   void queryClient.cancelQueries({ queryKey: LOGGED_IN_USER })
   queryClient.setQueryData(LOGGED_IN_USER, user)
-  forgetData(queryClient)
+  if (before?.id !== user?.id) forgetData(queryClient)
 }
 
 async function findLoggedInUser(queryClient: QueryClient) {
